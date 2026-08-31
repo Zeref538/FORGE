@@ -1,0 +1,60 @@
+# Publishes web/ to GitHub Pages on every push to main.
+#
+# GitHub Pages can only serve the repo root or /docs when deploying straight
+# from a branch, and the site lives in web/. This workflow uploads just that
+# folder as the site instead, which lifts that restriction.
+#
+# There is no build step - the site is plain HTML, CSS and JS. This only
+# copies files.
+
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish rather than cancelling it, so a half-uploaded
+# site never becomes the live one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirm the model actually shipped
+        run: |
+          # The site is useless without the model, and a missing 16MB file
+          # would still deploy as a working-looking page that fails only
+          # when someone drops an image in. Fail loudly here instead.
+          test -f web/model/forge_model.onnx || { echo "::error::model missing"; exit 1; }
+          test -f web/model/calibration.json || { echo "::error::calibration missing"; exit 1; }
+          test -f web/index.html || { echo "::error::index.html missing"; exit 1; }
+          ls -lh web/model/
+
+      - uses: actions/configure-pages@v5
+
+      - name: Upload web/ as the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
