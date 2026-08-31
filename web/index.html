@@ -208,6 +208,26 @@
   .bar-fill{height:100%;background:var(--ink-soft);}
   .bar-fill.unseen{background:var(--fake);}
   .bar-val{text-align:right;color:var(--ink-soft);}
+  /* ---------- "which generators" tables ---------- */
+  .gen-cols{display:grid;grid-template-columns:1fr 1fr;gap:40px;}
+  @media (max-width:820px){.gen-cols{grid-template-columns:1fr;gap:32px;}}
+  .gen-head{
+    font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+    margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  }
+  .gen-head.ok{color:var(--real);}
+  .gen-head.bad{color:var(--fake);}
+  .gen-table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .gen-table td{padding:9px 0;border-bottom:1px solid var(--line-soft);vertical-align:baseline;}
+  .gen-table td span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:2px;}
+  .gen-table td.n{
+    text-align:right;white-space:nowrap;font-family:var(--mono);font-size:13px;color:var(--real);
+  }
+  .gen-table td.n.warn{color:var(--uncertain);}
+  .gen-list{list-style:none;margin:0;padding:0;font-size:13.5px;}
+  .gen-list li{padding:9px 0;border-bottom:1px solid var(--line-soft);}
+  .gen-list li span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:2px;}
+
   .legend{display:flex;gap:18px;margin-top:16px;font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);}
   .legend span{display:inline-flex;align-items:center;gap:6px;}
   .legend i{width:10px;height:10px;display:inline-block;}
@@ -367,6 +387,45 @@
           <div class="bar-row"><span class="fam">StyleGAN3</span><div class="bar-track"><div class="bar-fill" style="width:51.5%"></div></div><span class="bar-val">.52</span></div>
         </div>
         <p class="heat-caption" style="margin-top:14px"><b>Overall 92.7%.</b> Every bar is a test slice the model never trained on. Reported per family because a single pooled number would hide StyleGAN3 sitting at a coin flip.</p>
+      </div>
+    </div>
+
+    <div style="margin-top:52px">
+      <p class="chart-title">Which generators is this actually good at?</p>
+      <p class="heat-caption" style="max-width:66ch;margin-bottom:20px">The names above are research labels. Here they are as the tools and companies you'd recognise — and, just as importantly, the ones this was never trained on.</p>
+
+      <div class="gen-cols">
+        <div>
+          <p class="gen-head ok">Trained on — these it can judge</p>
+          <table class="gen-table">
+            <tr><td><b>Midjourney</b><span>Midjourney, 2023-era</span></td><td class="n">93.3%</td></tr>
+            <tr><td><b>Stable Diffusion 1.5</b><span>Stability AI</span></td><td class="n">96.5%</td></tr>
+            <tr><td><b>GLIDE</b><span>OpenAI</span></td><td class="n">99.5%</td></tr>
+            <tr><td><b>Guided Diffusion (ADM)</b><span>OpenAI</span></td><td class="n">95.7%</td></tr>
+            <tr><td><b>StyleGAN, StyleGAN2</b><span>NVIDIA</span></td><td class="n">96.8%</td></tr>
+            <tr><td><b>StyleGAN3</b><span>NVIDIA</span></td><td class="n warn">51.5%</td></tr>
+            <tr><td><b>BigGAN</b><span>Google DeepMind</span></td><td class="n">100%</td></tr>
+            <tr><td><b>VQ-Diffusion</b><span>Microsoft</span></td><td class="n">97.3%</td></tr>
+            <tr><td><b>Wukong</b><span>Huawei</span></td><td class="n">97.3%</td></tr>
+          </table>
+        </div>
+
+        <div>
+          <p class="gen-head bad">Never trained on — treat results as unreliable</p>
+          <ul class="gen-list">
+            <li><b>DALL·E 2 / 3</b> <span>OpenAI</span></li>
+            <li><b>GPT-4o image generation</b> <span>OpenAI</span></li>
+            <li><b>Imagen / Nano Banana</b> <span>Google</span></li>
+            <li><b>Flux</b> <span>Black Forest Labs</span></li>
+            <li><b>Firefly</b> <span>Adobe</span></li>
+            <li><b>Ideogram</b> <span>Ideogram AI</span></li>
+            <li><b>Grok / Aurora</b> <span>xAI</span></li>
+            <li><b>SDXL, SD3</b> <span>Stability AI — newer than the 1.5 above</span></li>
+            <li><b>Midjourney v6 and later</b> <span>Midjourney</span></li>
+          </ul>
+          <p class="heat-caption" style="margin-top:14px">These aren't untested guesses — they're absent from the training data entirely. When an entire generator family was hidden from training and then tested, this model scored <b>0%</b>: it called every single fake real, confidently. A result on an image from anything in this column carries that risk.</p>
+          <p class="heat-caption" style="margin-top:10px">Version matters too. Midjourney 2023 and Midjourney today are different models, and being right about one says little about the other.</p>
+        </div>
       </div>
     </div>
 

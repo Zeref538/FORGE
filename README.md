@@ -70,6 +70,43 @@ run — falsely accusing a real photo is worse than missing a fake.
 
 **StyleGAN3, 51.5%** is a coin flip, on a family the model *did* train on.
 
+### The same thing, by the names you'd recognise
+
+Those are research labels. Here they are as actual tools and companies:
+
+| Generator | Maker | Accuracy |
+|---|---|---:|
+| BigGAN | Google DeepMind | 100% |
+| GLIDE | OpenAI | 99.5% |
+| VQ-Diffusion | Microsoft | 97.3% |
+| Wukong | Huawei | 97.3% |
+| StyleGAN, StyleGAN2 | NVIDIA | 96.8% |
+| Stable Diffusion 1.5 | Stability AI | 96.5% |
+| Guided Diffusion (ADM) | OpenAI | 95.7% |
+| Midjourney (2023-era) | Midjourney | 93.3% |
+| StyleGAN3 | NVIDIA | 51.5% |
+
+### Not trained on — results here are unreliable
+
+| Generator | Maker |
+|---|---|
+| DALL·E 2 / 3, GPT-4o images | OpenAI |
+| Imagen, Nano Banana | Google |
+| Flux | Black Forest Labs |
+| Firefly | Adobe |
+| Ideogram | Ideogram AI |
+| Grok / Aurora | xAI |
+| SDXL, SD3 | Stability AI (newer than the 1.5 above) |
+| Midjourney v6+ | Midjourney |
+
+These are absent from the training data entirely, not merely untested. When a
+whole generator family was hidden from training and then tested, this model
+scored **0%** — it called every fake real, confidently. Anything in this table
+carries that risk.
+
+Version matters as well: Midjourney in 2023 and Midjourney today are
+different models, and being right about one says little about the other.
+
 ## The finding
 
 The original setup deliberately **hid two generator families from training**
