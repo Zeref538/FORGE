@@ -4,9 +4,15 @@ Drop in an image, get a probability that an AI generator made it rather than
 a camera. **The model runs entirely in your browser** — the image is never
 uploaded, there is no server, and hosting costs nothing.
 
+### ▶ [Try it live](https://zeref538.github.io/FORGE/)
+
+![FORGE making a prediction](docs/screenshots/forge-02-verdict.png)
+
 The point of this project is not the accuracy number. It is the evaluation:
 what happens when the detector meets a generator it was never trained on,
 and what happened when a promising result turned out not to reproduce.
+
+![Accuracy by company, next to what it was never trained on](docs/screenshots/forge-04-generators.png)
 
 ---
 
