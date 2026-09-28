@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "name": "BigGAN vs all reals (control)",
+      "n": 1000,
+      "acc": 0.674,
+      "std": 0.031208973068654465
+    },
+    {
+      "name": "StyleGAN3 vs its own reals",
+      "n": 1000,
+      "acc": 0.577,
+      "std": 0.028740215726399822
+    },
+    {
+      "name": "StyleGAN3 vs all reals",
+      "n": 1000,
+      "acc": 0.6960000000000001,
+      "std": 0.0366606055596467
+    }
+  ],
+  "verdict": "NPR works (0.674 on the control) but does NOT separate StyleGAN3 (0.577, near chance). That is consistent with StyleGAN3 being alias-free by design. Skip the full NPR training run."
+}
