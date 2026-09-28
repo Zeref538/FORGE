@@ -1,0 +1,16 @@
+{
+  "id": "johnandreimartinez/forge-attempt7-ideas",
+  "title": "forge-attempt7-ideas",
+  "code_file": "attempt7_ideas.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": true,
+  "dataset_sources": [
+    "johnandreimartinez/forge-normalized-v1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
