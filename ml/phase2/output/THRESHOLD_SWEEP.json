@@ -1,0 +1,142 @@
+[
+  {
+    "thr": 0.5,
+    "val_false_accusation": 0.056588520614389654,
+    "test_false_accusation": 0.054163298302344384,
+    "test_fake_recall": 0.9219312995435983,
+    "test_stylegan3": 0.5146666666666667
+  },
+  {
+    "thr": 0.525,
+    "val_false_accusation": 0.05173807599029911,
+    "test_false_accusation": 0.05173807599029911,
+    "test_fake_recall": 0.9178477059812635,
+    "test_stylegan3": 0.496
+  },
+  {
+    "thr": 0.55,
+    "val_false_accusation": 0.04850444624090541,
+    "test_false_accusation": 0.04850444624090541,
+    "test_fake_recall": 0.9140043238049483,
+    "test_stylegan3": 0.48
+  },
+  {
+    "thr": 0.575,
+    "val_false_accusation": 0.04527081649151172,
+    "test_false_accusation": 0.04527081649151172,
+    "test_fake_recall": 0.908719673312515,
+    "test_stylegan3": 0.456
+  },
+  {
+    "thr": 0.6,
+    "val_false_accusation": 0.04042037186742118,
+    "test_false_accusation": 0.04203718674211803,
+    "test_fake_recall": 0.9039154455921211,
+    "test_stylegan3": 0.44266666666666665
+  },
+  {
+    "thr": 0.625,
+    "val_false_accusation": 0.037186742118027485,
+    "test_false_accusation": 0.04042037186742118,
+    "test_fake_recall": 0.8957482584674513,
+    "test_stylegan3": 0.41333333333333333
+  },
+  {
+    "thr": 0.65,
+    "val_false_accusation": 0.034761519805982216,
+    "test_false_accusation": 0.037186742118027485,
+    "test_fake_recall": 0.890463607975018,
+    "test_stylegan3": 0.38666666666666666
+  },
+  {
+    "thr": 0.675,
+    "val_false_accusation": 0.033144704931285365,
+    "test_false_accusation": 0.030719482619240096,
+    "test_fake_recall": 0.8806149411482104,
+    "test_stylegan3": 0.344
+  },
+  {
+    "thr": 0.7,
+    "val_false_accusation": 0.0274858528698464,
+    "test_false_accusation": 0.029911075181891674,
+    "test_fake_recall": 0.8729281767955801,
+    "test_stylegan3": 0.30933333333333335
+  },
+  {
+    "thr": 0.725,
+    "val_false_accusation": 0.025869037995149554,
+    "test_false_accusation": 0.0274858528698464,
+    "test_fake_recall": 0.8628392985827528,
+    "test_stylegan3": 0.27466666666666667
+  },
+  {
+    "thr": 0.75,
+    "val_false_accusation": 0.021827000808407437,
+    "test_false_accusation": 0.025060630557801132,
+    "test_fake_recall": 0.853230843141965,
+    "test_stylegan3": 0.25066666666666665
+  },
+  {
+    "thr": 0.775,
+    "val_false_accusation": 0.02021018593371059,
+    "test_false_accusation": 0.023443815683104285,
+    "test_fake_recall": 0.8424213307710785,
+    "test_stylegan3": 0.20533333333333334
+  },
+  {
+    "thr": 0.8,
+    "val_false_accusation": 0.019401778496362168,
+    "test_false_accusation": 0.02021018593371059,
+    "test_fake_recall": 0.8296901273120346,
+    "test_stylegan3": 0.168
+  },
+  {
+    "thr": 0.825,
+    "val_false_accusation": 0.015359741309620048,
+    "test_false_accusation": 0.019401778496362168,
+    "test_fake_recall": 0.8135959644487148,
+    "test_stylegan3": 0.13866666666666666
+  },
+  {
+    "thr": 0.85,
+    "val_false_accusation": 0.012934518997574777,
+    "test_false_accusation": 0.016976556184316895,
+    "test_fake_recall": 0.7975018015853952,
+    "test_stylegan3": 0.104
+  },
+  {
+    "thr": 0.875,
+    "val_false_accusation": 0.012934518997574777,
+    "test_false_accusation": 0.01131770412287793,
+    "test_fake_recall": 0.7804467931779966,
+    "test_stylegan3": 0.064
+  },
+  {
+    "thr": 0.9,
+    "val_false_accusation": 0.012126111560226353,
+    "test_false_accusation": 0.01131770412287793,
+    "test_fake_recall": 0.760269036752342,
+    "test_stylegan3": 0.050666666666666665
+  },
+  {
+    "thr": 0.925,
+    "val_false_accusation": 0.007275666936135812,
+    "test_false_accusation": 0.009700889248181084,
+    "test_fake_recall": 0.7328849387460966,
+    "test_stylegan3": 0.032
+  },
+  {
+    "thr": 0.95,
+    "val_false_accusation": 0.004850444624090542,
+    "test_false_accusation": 0.0064672594987873885,
+    "test_fake_recall": 0.695171751141004,
+    "test_stylegan3": 0.013333333333333334
+  },
+  {
+    "thr": 0.975,
+    "val_false_accusation": 0.004042037186742118,
+    "test_false_accusation": 0.002425222312045271,
+    "test_fake_recall": 0.61902474177276,
+    "test_stylegan3": 0.0
+  }
+]

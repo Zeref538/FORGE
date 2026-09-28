@@ -1,9 +1,15 @@
 # Kaggle kernel outputs: keep the small .md result reports (they ARE the
-# research record for this project), drop everything else -- the normalized
-# image sets and model checkpoints run to ~5GB and are all reproducible by
-# re-running the kernels.
+# research record for this project) and the small .json result files that
+# the chart scripts read, so a figure can be rebuilt from committed data.
+# Drop everything else -- the normalized image sets and model checkpoints
+# run to ~5GB and are all reproducible by re-running the kernels.
 **/output/*
 !**/output/*.md
+!**/output/*.json
+
+# ...but not caches that merely speed up a rerun. Underscore prefix marks
+# anything rebuildable from the committed inputs.
+**/output/_*
 
 # Downloaded / generated image data
 **/normalized/
