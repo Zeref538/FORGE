@@ -4,7 +4,7 @@ Drop in an image, get a probability that an AI generator made it rather than
 a camera. **The model runs entirely in your browser** — the image is never
 uploaded, there is no server, and hosting costs nothing.
 
-### ▶ [Try it live](https://zeref538.github.io/FORGE/)
+### ▶ [Try it live](https://zeref538.github.io/FORGE/) · [Read the case study](https://zeref538.github.io/FORGE/case-study.html)
 
 ![FORGE making a prediction](docs/screenshots/forge-02-verdict.png)
 

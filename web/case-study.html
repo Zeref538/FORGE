@@ -1,0 +1,1365 @@
+<!doctype html>
+<html lang="en" data-view="plain">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE: What A Detector Does On A Generator It Has Never Seen</title>
+<meta name="description" content="Case study: an in-browser AI-image detector that scores 95.7% on the generators it trained on and 0.000 on one it did not, and what seven attempts to fix that actually found.">
+<style>
+  /* Self-hosted (SIL OFL, fonts/OFL.txt): no request to Google Fonts. */
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 400; font-display: swap;
+    src: url("fonts/schibsted-grotesk-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 500; font-display: swap;
+    src: url("fonts/schibsted-grotesk-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Newsreader"; font-style: italic; font-weight: 400; font-display: swap;
+    src: url("fonts/newsreader-latin-400-italic.woff2") format("woff2"); }
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 600; font-display: swap;
+    src: url("fonts/schibsted-grotesk-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Sora"; font-weight: 700; font-display: swap;
+    src: url("fonts/sora-latin-700-normal.woff2") format("woff2"); } /* logo only, SIL OFL */
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 700; font-display: swap;
+    src: url("fonts/schibsted-grotesk-latin-700-normal.woff2") format("woff2"); }
+  /* ============================================================
+     LIITLLM: visual identity
+
+     The subject is two languages inside one sentence, so the page
+     is built on a pair, not a spectrum. Every hue is one of three:
+
+       clay   = Tagalog, the matrix language, the grammar
+       tide   = English, the words borrowed into it
+       switch = where they meet: the code-switch itself, and
+                anything the reader can touch
+       ash    = failure, and what the model cannot do
+
+     Nothing else gets a colour. Where clay and tide sit next to
+     each other on the page, that adjacency IS the argument.
+
+     Typeset in humanist sans with a heavy display cut. Munti used
+     monospace as its display face because its subject was tokens;
+     this project's subject is register, how people actually write
+    , so the page is set the way writing is set, and monospace is
+     demoted back to what it is: the face for numbers and code.
+     ============================================================ */
+  :root {
+    color-scheme: light;
+    --paper: #f5f5f4; --card: #fafaf9; --sunk: #e7e5e4;
+    --ink: #1c1917; --ink-2: #57534e; --ink-3: #6b645f;
+    --rule: #d6d3d1; --rule-2: #a8a29e;
+    --proj: #a1123c; --tide: #808080; --switch: #000000;
+    --ash: #a1123c; --good: #000000; --track: #ececec;
+    --proj-w: #fadde4; --tide-w: #ececec; --sw-w: #e5e5e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+    --paper: #000000; --card: #141414; --sunk: #1c1c1c;
+    --ink: #ffffff; --ink-2: #c8c8c8; --ink-3: #8f8f8f;
+    --rule: #262626; --rule-2: #3a3a3a;
+    --proj: #ff9db0; --tide: #8a8a8a; --switch: #ffffff;
+    --ash: #ff9db0; --good: #ffffff; --track: #222222;
+    --proj-w: #40131f; --tide-w: #262626; --sw-w: #262626;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #000000; --card: #141414; --sunk: #1c1c1c;
+    --ink: #ffffff; --ink-2: #c8c8c8; --ink-3: #8f8f8f;
+    --rule: #262626; --rule-2: #3a3a3a;
+    --proj: #ff9db0; --tide: #8a8a8a; --switch: #ffffff;
+    --ash: #ff9db0; --good: #ffffff; --track: #222222;
+    --proj-w: #40131f; --tide-w: #262626; --sw-w: #262626;
+  }
+
+  :root {
+    --sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--sans); font-size: 16.5px; line-height: 1.66;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 0 26px; }
+  @media (max-width: 560px) { .wrap { padding: 0 17px; } }
+
+  a { color: var(--switch); text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible, [contenteditable]:focus-visible {
+    outline: 2px solid var(--switch); outline-offset: 2px; border-radius: 3px;
+  }
+
+  /* ---------------- sticky bar ---------------- */
+  .bar {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .bar .wrap { display: flex; align-items: center; gap: 12px; height: 54px; }
+  .brand {
+    font-weight: 800; letter-spacing: -.02em; margin-right: auto;
+    font-size: 15.5px;
+  }
+  .brand span { color: var(--switch); }
+  .seg {
+    display: inline-flex; border: 1px solid var(--rule-2); border-radius: 999px;
+    overflow: hidden; background: var(--card);
+  }
+  .seg button {
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 5px 12px; border: 0; background: transparent; color: var(--ink-3);
+    cursor: pointer; white-space: nowrap;
+  }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .iconbtn {
+    font: inherit; width: 32px; height: 32px; border-radius: 999px;
+    border: 1px solid var(--rule-2); background: var(--card); color: var(--ink-2);
+    cursor: pointer; line-height: 1;
+  }
+  @media (max-width: 480px) { .seg button { padding: 5px 9px; font-size: 11.5px; } }
+
+  /* ---------------- type ---------------- */
+  h1 {
+    font-size: clamp(30px, 6.2vw, 47px); line-height: 1.06;
+    letter-spacing: -.033em; font-weight: 830; margin: 0 0 14px;
+  }
+  h2 {
+    font-size: clamp(21px, 3.4vw, 27px); line-height: 1.2;
+    letter-spacing: -.022em; font-weight: 780; margin: 0 0 16px;
+  }
+  h3 {
+    font-size: 16px; font-weight: 730; letter-spacing: -.008em;
+    margin: 32px 0 8px;
+  }
+  p { margin: 0 0 16px; }
+  .kicker {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    letter-spacing: .15em; text-transform: uppercase; color: var(--ink-3);
+    margin: 0 0 8px;
+  }
+  .lede { font-size: 18.5px; color: var(--ink-2); }
+  section { padding: 64px 0; border-top: 1px solid var(--rule); }
+  @media (max-width: 620px) { section { padding: 48px 0; } }
+  section:first-of-type { border-top: 0; }
+  .muted { color: var(--ink-3); }
+  .small { font-size: 14px; }
+  b, strong { font-weight: 700; }
+
+  /* ---------------- hero ---------------- */
+  .hero { padding: 64px 0 48px; }
+
+  /* ---------------- the scorer widget ---------------- */
+  .scorer {
+    background: var(--card); border: 2px solid var(--ink);
+    border-radius: 13px; overflow: hidden;
+  }
+  .scorer-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px; border-bottom: 1px solid var(--rule);
+    background: var(--sunk);
+  }
+  .scorer-head .kicker { margin: 0; }
+  #text {
+    padding: 17px 16px; font-size: 17px; line-height: 1.85; min-height: 92px;
+    outline: none;
+  }
+  #text w { border-radius: 3px; padding: 1px 2px; }
+  #text w.tl { background: var(--proj-w); color: var(--proj); font-weight: 600; }
+  #text w.en { background: var(--tide-w); color: var(--ink-2); font-weight: 600; }
+  .readout {
+    border-top: 1px solid var(--rule); padding: 13px 16px;
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: center;
+  }
+  @media (max-width: 560px) {
+    .readout { grid-template-columns: 1fr 1fr; }
+    .readout .verdict { grid-column: 1 / -1; }
+  }
+  .meter .lbl {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .06em;
+    display: flex; justify-content: space-between; margin-bottom: 5px;
+  }
+  .meter .lbl b { font-weight: 700; }
+  .bar-track { height: 7px; background: var(--track); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; border-radius: 999px; transition: width .18s ease; }
+  .m-tl .bar-fill { background: var(--proj); } .m-tl .lbl { color: var(--proj); }
+  .m-en .bar-fill { background: var(--tide); } .m-en .lbl { color: var(--tide); }
+  .verdict {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    padding: 7px 13px; border-radius: 999px; text-align: center; white-space: nowrap;
+  }
+  .verdict.drop { background: var(--sunk); color: var(--ink-3); }
+
+  /* ---------------- blocks ---------------- */
+  .card {
+    background: var(--card); border: 1px solid var(--rule-2);
+    border-radius: 12px; padding: 16px 24px; margin: 24px 0;
+  }
+  .note {
+    border-left: 3px solid var(--switch); background: var(--card);
+    padding: 16px 24px; margin: 24px 0; border-radius: 0 8px 8px 0;
+  }
+  .note.warn { border-left-color: var(--ash); }
+  .note .kicker { color: var(--switch); }
+  .note.warn .kicker { color: var(--ash); }
+
+  table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+       text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .tw { overflow-x: auto; }
+
+  code {
+    font-family: var(--mono); font-size: .88em;
+    background: var(--sunk); padding: 1.5px 5px; border-radius: 4px;
+  }
+  pre {
+    font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    background: var(--card); border: 1px solid var(--rule-2);
+    border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+  }
+  pre code { background: none; padding: 0; }
+
+  blockquote {
+    margin: 0 0 16px; padding: 12px 16px; border-radius: 0 8px 8px 0;
+    background: var(--card); border-left: 3px solid var(--rule-2);
+    font-size: 15.5px;
+  }
+  blockquote.clay { border-left-color: var(--proj); }
+  blockquote.tide { border-left-color: var(--tide); }
+  blockquote.fail { border-left-color: var(--ash); color: var(--ink-2); }
+  @media (max-width: 620px) { .two { grid-template-columns: 1fr; } }
+
+  figure { margin: 32px 0; }
+  figcaption { font-size: 13px; color: var(--ink-3); margin-top: 9px; }
+  svg { display: block; max-width: 100%; height: auto; }
+  figure img { display: block; width: 100%; height: auto; }
+
+  ul { margin: 0 0 15px; padding-left: 21px; }
+  li { margin-bottom: 7px; }
+
+  footer { padding: 40px 0 64px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 14px; }
+
+  /* ---------------- plain / technical ---------------- */
+  [data-mode] { display: none; }
+  html[data-view="plain"] [data-mode="plain"],
+  html[data-view="expert"] [data-mode="expert"] { display: block; }
+  html[data-view="plain"] span[data-mode="plain"],
+  html[data-view="expert"] span[data-mode="expert"] { display: inline; }
+  html[data-view="plain"] li[data-mode="plain"],
+  html[data-view="expert"] li[data-mode="expert"] { display: list-item; }
+
+
+  .kicker {
+    font-family: var(--sans); font-size: 13.5px; font-weight: 600;
+    letter-spacing: 0; text-transform: none; color: var(--proj);
+  }
+
+
+  .headline-num {
+    display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap;
+    margin: 24px 0 32px;
+  }
+  .headline-num .x {
+    font-size: clamp(60px, 9vw, 104px); font-weight: 700; line-height: .85;
+    letter-spacing: -.05em; color: var(--proj);
+  }
+  .headline-num p { font-size: 18px; color: var(--ink-2); max-width: 30ch; margin: 0; }
+
+  /* Failures: hanging numerals, because it is a counted list. */
+  #broke { counter-reset: fail; }
+  #broke h3 { counter-increment: fail; position: relative; margin-top: 38px; }
+  #broke h3::before {
+    content: counter(fail); position: absolute; right: calc(100% + 18px); top: -.28em;
+    font-size: 40px; font-weight: 700; line-height: 1; color: var(--ash); opacity: .85;
+  }
+  @media (max-width: 960px) {
+    #broke h3::before { position: static; display: block; font-size: 30px; margin-bottom: 4px; }
+  }
+
+
+  /* ---------------- brand mark, stats, about, footer ---------------- */
+  .mark { font-family: "Sora", var(--sans); font-weight: 700; font-size: 17px;
+          color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+  .mark span { color: var(--proj); } /* the dot takes each project's colour */
+  .brand { margin-right: auto; font-weight: 700; }
+  .brand .sep { color: var(--rule-2); margin: 0 6px 0 2px; font-weight: 400; }
+
+
+
+  .site-foot { border-top: 2px solid var(--ink); padding: 48px 0 32px; margin-top: 0; }
+  .site-foot a { color: var(--ink); }
+  .site-foot code { background: transparent; color: inherit; padding: 0; }
+  .foot-grid { max-width: 1040px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; }
+  .foot-grid nav a { display: block; margin: 0 0 8px; text-decoration: none; opacity: .85; }
+  .foot-grid nav a:hover { opacity: 1; text-decoration: underline; }
+  .foot-h { font-weight: 700; margin-bottom: 12px; }
+  .foot-base { max-width: 1040px; margin-top: 36px; padding-top: 18px; opacity: .6;
+               border-top: 1px solid var(--rule); }
+  @media (max-width: 700px) { .foot-grid { grid-template-columns: 1fr 1fr; }
+                              .foot-grid > div:first-child { grid-column: 1 / -1; } }
+
+  /* ---------------- console layout (after LiquidAI's LFM2.5 demo) ---------------- */
+  :root { --grid: rgba(28, 25, 23, .045); --serif: "Newsreader", Georgia, serif; }
+  :root[data-theme="dark"] { --grid: rgba(255, 255, 255, .04); }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) { --grid: rgba(255, 255, 255, .04); }
+  }
+  body {
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  h1, h2, .display { font-weight: 500; letter-spacing: -.05em; }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.02; }
+  .it { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
+  .caps { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+          color: var(--ink-3); margin: 0; }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+            color: var(--ink-3); display: flex; align-items: center; gap: 12px; }
+  .kicker::before { content: ""; width: 32px; height: 1px; background: var(--ink); }
+
+  .hero { padding: 32px 24px 64px; }
+  .console { max-width: 1360px; margin: 0 auto; border: 1px solid var(--ink); border-radius: 16px;
+             background: color-mix(in srgb, var(--paper) 88%, transparent); overflow: hidden; }
+  .console-head { display: flex; align-items: center; gap: 12px; padding: 20px 32px;
+                  border-bottom: 1px solid var(--rule); }
+  .step-no { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+             border: 1px solid var(--rule-2); font-size: 11px; font-weight: 700; color: var(--ink-3); }
+  .status { margin-left: auto; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .status i { width: 6px; height: 6px; border-radius: 99px; background: var(--ink); }
+  .console-body { display: grid; grid-template-columns: minmax(300px, 1fr) 2fr; }
+  .console-side { padding: 32px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
+  .console-main { padding: 32px; min-width: 0; }
+  .lined { display: flex; align-items: center; gap: 12px; color: var(--ink); }
+  .lined::before { content: ""; width: 32px; height: 1px; background: var(--ink); }
+  .console h1 { font-size: clamp(56px, 7vw, 80px); line-height: .86; margin: 32px 0 12px; }
+  .spec { font-size: 24px; margin: 0 0 24px; }
+  .side-lede { font-size: 17px; color: var(--ink-2); margin-bottom: 24px; }
+  .specs { margin: 0 0 32px; border-top: 1px solid var(--rule); }
+  .specs div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0;
+               border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .specs dt { color: var(--ink-3); }
+  .specs dd { margin: 0; font-weight: 700; text-align: right; }
+  .side-cta { margin-top: auto; }
+  .pill { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px;
+          border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700;
+          letter-spacing: -.01em; text-decoration: none; }
+  .pill:hover { opacity: .88; }
+  .side-cta p { margin: 12px 0 0; }
+  .display { font-size: clamp(28px, 3.4vw, 44px); line-height: 1; margin: 12px 0 32px; max-width: 18ch; }
+  .display .it { letter-spacing: -.01em; }
+  .steps { list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(3, 1fr);
+           border: 1px solid var(--rule-2); border-radius: 12px; overflow: hidden; }
+  .steps li { margin: 0; padding: 20px; font-size: 14px; color: var(--ink-3); line-height: 1.55; position: relative; }
+  .steps li + li { border-left: 1px solid var(--rule-2); }
+  .steps .it { position: absolute; top: 16px; right: 20px; color: var(--ink-3); }
+  .steps b { display: block; margin: 24px 0 6px; font-size: 17px; color: var(--ink); }
+  .try { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .try .it { text-transform: none; font-size: 16px; }
+  .console .scorer { border: 1px solid var(--rule-2); border-radius: 12px; }
+
+  .closing { border-top: 0; padding: 96px 24px 64px; max-width: 1360px; margin: 0 auto; }
+  .display.closing-line { font-size: clamp(36px, 4.8vw, 60px); max-width: 16ch; margin: 0; }
+  .foot-strip { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+                max-width: 1360px; margin: 40px auto 0; padding: 20px 24px 0; border-top: 1px solid var(--rule); }
+  .rail a span { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 15px; }
+
+  @media (max-width: 900px) {
+    .console-body { grid-template-columns: 1fr; }
+    .console-side { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .steps { grid-template-columns: 1fr; }
+    .steps li + li { border-left: 0; border-top: 1px solid var(--rule-2); }
+    .console-head, .console-side, .console-main { padding-left: 20px; padding-right: 20px; }
+    .hero { padding: 16px 12px 48px; }
+  }
+  .bar .wrap { max-width: 1408px; padding: 0 57px; }
+  @media (max-width: 900px) { .bar .wrap { padding: 0 32px; } }
+  .foot-grid, .foot-base { max-width: 1408px; padding-left: 57px; padding-right: 57px; }
+  .foot-strip { max-width: 1408px; padding-left: 57px; padding-right: 57px; }
+  @media (max-width: 900px) { .foot-grid, .foot-base, .foot-strip { padding-left: 20px; padding-right: 20px; } }
+  @media (max-width: 560px) {
+    .bar .brand { display: none; }
+    .bar .wrap { padding: 0 12px; gap: 8px; }
+    .console-head .status { display: none; }
+  }
+
+  /* ---------------- every section is a console panel ---------------- */
+  .panel-sec { padding: 0 0 24px; border-top: 0; }
+  .panel-sec .console-side { display: block; }
+  .side-stick { position: sticky; top: 88px; }
+  .panel-sec .console-side h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.02; margin: 0; }
+  .console-main > p, .console-main > ul, .console-main > h3, .console-main > .note,
+  .console-main > blockquote { max-width: 68ch; }
+  .console-main > h3:first-child, .console-main > p:first-child { margin-top: 0; }
+
+  /* cards: notes, quotes, tables and code share the steps' bordered look */
+  .note, blockquote, .card, pre, .tw {
+    background: var(--card); border: 1px solid var(--rule-2); border-radius: 12px; }
+  .note { border-left: 1px solid var(--rule-2); padding: 20px 24px; }
+  blockquote { border-left: 3px solid var(--rule-2); border-radius: 0 12px 12px 0; }
+  blockquote.clay { border-left-color: var(--proj); }
+  blockquote.tide { border-left-color: var(--tide); }
+  .tw { padding: 4px 16px; }
+  .tw table { margin: 0; }
+
+  #broke h3::before { position: static; display: block; margin-bottom: 4px; font-size: 32px;
+    font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--ink-3); }
+
+  @media (max-width: 900px) {
+    .panel-sec { padding: 0 12px 16px; }
+    .side-stick { position: static; }
+  }
+
+  /* ---------------- two columns: contents rail | panels ---------------- */
+  .page-grid { max-width: 1408px; margin: 0 auto; padding: 0 24px; }
+  @media (min-width: 1100px) {
+    .page-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; }
+    .page-grid > .rail {
+      display: block; position: sticky; top: 88px; align-self: start; left: auto; width: auto;
+      opacity: 1 !important; pointer-events: auto !important; font-size: 13px; line-height: 1.35;
+    }
+    .page-grid > .rail a { display: flex; gap: 12px; padding: 8px 0 8px 14px; color: var(--ink-3);
+      text-decoration: none; border-left: 1px solid var(--rule); }
+    .page-grid > .rail a:hover { color: var(--ink); }
+    .page-grid > .rail a[aria-current="true"] { color: var(--ink); font-weight: 600;
+      border-left: 2px solid var(--ink); padding-left: 13px; }
+    .page-grid > .rail a span { min-width: 1.6em; }
+  }
+  .rail-h { margin: 0 0 12px 14px; }
+  @media (max-width: 1099px) { .page-grid > .rail { display: none; } .page-grid { padding: 0 12px; } }
+
+  /* background: fine dots instead of grid lines */
+  body { background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 22px 22px; }
+  :root { --dot: rgba(28, 25, 23, .13); }
+  :root[data-theme="dark"] { --dot: rgba(255, 255, 255, .09); }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --dot: rgba(255, 255, 255, .09); } }
+
+  /* inside each section card: title band on top, content gets the full width */
+  .panel-sec .console-body { display: block; }
+  .panel-sec .console-side { border-right: 0; border-bottom: 1px solid var(--rule); padding: 40px 48px 32px; }
+  .panel-sec .side-stick { position: static; }
+  .panel-sec .console-side h2 { font-size: clamp(26px, 2.8vw, 38px); max-width: 28ch; }
+  .panel-sec .console-main { padding: 40px 48px 48px; }
+  @media (max-width: 900px) {
+    .panel-sec .console-side { padding: 24px 20px; }
+    .panel-sec .console-main { padding: 24px 20px 32px; }
+  }
+
+
+  /* hero: open on the page, no frame. Oversized title, statement beside the story, then the live filter. */
+  .hero { max-width: 1408px; margin: 0 auto; padding: 48px 24px 64px; }
+  .hero .console { max-width: none; }
+  .hero .console-body { padding: 48px 48px 48px; }
+  .hero .console-head { display: none; }
+  .hero .console-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 64px;
+    align-items: start;
+    grid-template-areas: "kick spec" "title title" "show lede" "steps steps" "try try" "tool specs" "tool cta"; }
+  .hero .console-side, .hero .console-main { display: contents; }
+  .hero .console-main > .caps:first-child { display: none; }
+  .hero .hero-kick { grid-area: kick; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+  .hero .spec { grid-area: spec; justify-self: end; margin: 0; }
+  .hero h1 { grid-area: title; font-size: clamp(72px, 10vw, 144px); line-height: .82; letter-spacing: -.07em;
+    margin: 24px 0 40px; }
+  .hero .display { grid-area: show; margin: 0; max-width: 16ch; }
+  .hero .side-lede { grid-area: lede; max-width: none; margin: 8px 0 0; }
+  .hero .steps { grid-area: steps; margin: 48px 0; border: 0; border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule); border-radius: 0; background: none; }
+  .hero .steps li { padding: 20px 24px 24px 0; }
+  .hero .steps li + li { border-left: 0; padding-left: 24px; }
+  .hero .steps .it { position: static; font-size: 28px; color: var(--proj); }
+  .hero .steps b { margin: 8px 0 4px; }
+  .hero .try { grid-area: try; }
+  .hero .scorer { grid-area: tool; }
+  .hero .specs { grid-area: specs; margin: 0 0 32px; }
+  .hero .side-cta { grid-area: cta; margin: 0; }
+  @media (max-width: 900px) {
+    .hero { padding: 16px 12px 48px; }
+    .hero .console-body { padding: 24px 20px 32px; }
+    .hero .console-body { grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "kick" "spec" "title" "show" "lede" "steps" "specs" "cta" "try" "tool"; }
+    .hero .spec { justify-self: start; margin-top: 8px; }
+    .hero .side-lede { margin-top: 24px; }
+    .hero .steps li, .hero .steps li + li { padding: 16px 0; }
+    .hero .side-cta { margin-bottom: 40px; }
+  }
+
+  /* footer: a plain full-width band, not a card */
+  .closing { max-width: 1408px; margin: 0 auto; padding: 96px 24px 64px; }
+  .site-foot { background: var(--paper); border-top: 1px solid var(--ink); padding: 48px 0 24px; }
+  .site-foot .foot-grid, .site-foot .foot-strip, .site-foot .foot-base {
+    max-width: 1408px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+  .site-foot .foot-strip { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .site-foot .foot-base { margin-top: 16px; padding-top: 0; }
+  @media (max-width: 900px) {
+    .closing { padding: 64px 16px 48px; }
+    .site-foot .foot-grid, .site-foot .foot-strip, .site-foot .foot-base { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* hero, compact: fits one laptop screen. Title beside the headline, story beside the live filter. */
+  .hero { padding: 16px 24px 48px; }
+  .hero .console-body { padding: 32px 40px 0; column-gap: 56px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: none;
+    grid-template-areas: "kick spec" "title show" "lede try" "lede tool" "specs tool" "cta tool" "steps steps"; }
+  .hero .spec { font-size: 18px; }
+  .hero h1 { font-size: clamp(60px, 7vw, 104px); margin: 8px 0 16px; align-self: end; }
+  .hero .display { align-self: end; margin: 0 0 16px; max-width: 22ch; }
+  .hero .side-lede { font-size: 15.5px; line-height: 1.6; margin: 0 0 20px; border-top: 1px solid var(--rule); padding-top: 20px; }
+  .hero .try { margin: 0 0 12px; border-top: 1px solid var(--rule); padding-top: 20px; }
+  .hero .specs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin: 0 0 20px; }
+  .hero .specs div { padding: 8px 0; }
+  .hero .side-cta .pill { min-height: 44px; }
+  .hero .side-cta p { margin-top: 8px; }
+  .hero .steps { margin: 20px -40px 0; border-top: 1px solid var(--rule); border-bottom: 0; }
+  .hero .steps li { padding: 14px 24px 16px 40px; font-size: 13.5px; }
+  .hero .steps li + li { padding-left: 24px; border-left: 1px solid var(--rule); }
+  .hero .steps .it { font-size: 18px; margin-right: 8px; }
+  .hero .steps b { display: inline; margin: 0 0 0 0; font-size: 15px; }
+  .hero .steps b::after { content: ""; display: block; height: 4px; }
+  @media (max-width: 900px) {
+    .hero { padding: 16px 12px 40px; }
+    .hero .console-body { padding: 24px 20px 0; grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "kick" "spec" "title" "show" "lede" "specs" "cta" "try" "tool" "steps"; }
+    .hero .side-cta { margin-bottom: 28px; }
+    .hero .steps { margin: 28px -20px 0; }
+    .hero .steps li, .hero .steps li + li { padding: 14px 20px; border-left: 0; }
+  }
+
+  /* border glow, ported from the portfolio's BorderGlow: the edge nearest the pointer lights up.
+     --edge (0-100) = how close the pointer is to the edge; --angle = which side it is on. */
+  .console { position: relative; isolation: isolate; overflow: visible; --edge: 0; --angle: 45deg; }
+  .console::before, .console > .edge-light {
+    content: ""; position: absolute; border-radius: inherit; pointer-events: none;
+    opacity: calc((var(--edge) - 30) / 70); transition: opacity .25s ease-out; }
+  .console:not(:hover)::before, .console:not(:hover) > .edge-light { opacity: 0; transition: opacity .75s ease-in-out; }
+  /* the lit border: a clay mesh, cut to a 2px ring, then to a wedge facing the pointer */
+  .console::before { inset: -1px; padding: 2px; z-index: 2;
+    background: radial-gradient(at 80% 55%, #e6653a, transparent 50%), radial-gradient(at 8% 6%, #f2a37f, transparent 50%),
+                radial-gradient(at 51% 4%, #b0401f, transparent 50%), var(--proj);
+    mask: conic-gradient(from var(--angle), #000 25%, transparent 40%, transparent 60%, #000 75%),
+          linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: intersect, exclude; }
+  /* the soft halo outside the border, same wedge */
+  .console > .edge-light { inset: -40px; z-index: 1;
+    mask: conic-gradient(from var(--angle), #000 2.5%, transparent 10%, transparent 90%, #000 97.5%); }
+  .console > .edge-light::before { content: ""; position: absolute; inset: 40px; border-radius: inherit;
+    box-shadow: 0 0 2px 0 rgb(176 64 31 / 60%), 0 0 8px 0 rgb(176 64 31 / 35%),
+                0 0 24px 2px rgb(176 64 31 / 20%), 0 0 48px 4px rgb(176 64 31 / 10%); }
+  @media (hover: none) { .console::before, .console > .edge-light { display: none; } }
+
+  /* the card halos reach 40px past the cards; never let that widen the page */
+  html, body { overflow-x: clip; }
+  /* interactive dot field (ported from the portfolio's ParticleField) replaces the CSS dots */
+  body { background-image: none; }
+  .dot-field { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+  .fig-open { display: block; }
+  @media (max-width: 700px) { .fig-open::after { content: "Tap to open full size"; display: block;
+    font-size: 12.5px; color: var(--ink-3); margin-top: 6px; } }
+  @media (max-width: 560px) { .hero .specs { grid-template-columns: 1fr; } }
+
+  /* softer glow: lights up only close to the edge, narrower wedge, fainter halo */
+  .console::before, .console > .edge-light { opacity: calc((var(--edge) - 55) / 45 * .7); }
+  .console::before { padding: 1.5px;
+    mask: conic-gradient(from var(--angle), #000 12%, transparent 26%, transparent 74%, #000 88%),
+          linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: intersect, exclude; }
+  .console > .edge-light { inset: -24px;
+    mask: conic-gradient(from var(--angle), #000 1.5%, transparent 7%, transparent 93%, #000 98.5%); }
+  .console > .edge-light::before { inset: 24px;
+    box-shadow: 0 0 2px 0 rgb(176 64 31 / 35%), 0 0 8px 0 rgb(176 64 31 / 18%), 0 0 18px 1px rgb(176 64 31 / 8%); }
+
+  /* footer author block: photo beside name, one line about him, one link */
+  .author { display: flex; gap: 16px; align-items: flex-start; max-width: 420px; }
+  .author img { width: 56px; height: 56px; border-radius: 999px; object-fit: cover; flex: none;
+                border: 1px solid var(--rule-2); }
+  .author p { margin: 0; }
+  .author-name { font-weight: 700; font-size: 16px; color: var(--ink); }
+  .author-role { font-size: 14px; color: var(--ink-3); margin: 4px 0 10px !important; line-height: 1.5; }
+  .site-foot a.author-link { font-size: 14px; font-weight: 600; color: var(--ink);
+    text-decoration: underline; text-decoration-color: var(--proj); text-underline-offset: 4px; }
+  .site-foot a.author-link:hover { text-decoration-thickness: 2px; }
+</style>
+</head>
+<body>
+<canvas class="dot-field" aria-hidden="true"></canvas>
+
+<div class="bar">
+  <div class="wrap">
+    <a class="mark" href="https://johnandrei.vercel.app" aria-label="zeref. portfolio home">zeref<span>.</span></a>
+    <div class="brand"><span class="sep">/</span> FORGE</div>
+    <div class="seg" role="group" aria-label="Reading level">
+      <button type="button" id="m-plain" aria-pressed="true">Simple</button>
+      <button type="button" id="m-expert" aria-pressed="false">Technical</button>
+    </div>
+    <button type="button" class="iconbtn" id="theme" aria-label="Switch colour theme">&#9686;</button>
+  </div>
+</div>
+
+<header class="hero">
+<div class="console">
+  <div class="console-head">
+    <span class="step-no">01</span><span class="caps">Case study</span>
+    <span class="caps status"><i></i>Runs in the browser, &#8369;0</span>
+  </div>
+  <div class="console-body">
+    <div class="console-side">
+      <div class="hero-kick">
+        <p class="caps lined">AI image detector</p>
+      </div>
+      <h1>FORGE</h1>
+      <p class="spec it">4.05M parameters &middot; 13 generator families</p>
+  <p class="lede side-lede" data-mode="plain">
+    A detector that tells you whether a picture came from a camera or from an
+    image generator, running entirely inside your browser. It is accurate on
+    the generators it was trained on. The point of this page is what it does
+    on one it was not, which is fail, confidently, and what seven attempts to
+    fix that actually found.
+  </p>
+  <p class="lede side-lede" data-mode="expert">
+    EfficientNet-B0 binary classifier, ONNX Runtime Web, client-side
+    inference. 95.7% pooled over 13 trained families and 0.000 on a withheld
+    family, with 58.2% of those misclassified confidently. Seven documented
+    interventions, one published result retracted for failing to reproduce,
+    and a metadata-only baseline that scores 0.861.
+  </p>
+
+      <dl class="specs">
+        <div><dt>Pooled, 13 families</dt><dd>95.7%</dd></div>
+        <div><dt>Weakest family</dt><dd>90.1%</dd></div>
+        <div><dt>Unseen generator</dt><dd>0.000</dd></div>
+        <div><dt>Download size</dt><dd>16 MB</dd></div>
+      </dl>
+      <div class="side-cta">
+        <a class="pill" href="index.html">Open the detector</a>
+        <p class="small muted">Nothing is uploaded. The image stays on your device.</p>
+      </div>
+    </div>
+    <div class="console-main">
+      <p class="caps">What this project shows</p>
+      <p class="display">It is accurate on the generators it has seen. <span class="it">On one it has not, it is confidently wrong.</span></p>
+      <ol class="steps">
+        <li><span class="it">01</span><b>Hold out</b>Keep two generator families out of training completely.</li>
+        <li><span class="it">02</span><b>Measure</b>Report every family separately, never pooled into one figure.</li>
+        <li><span class="it">03</span><b>Publish the failures</b>Including the result that was shipped and then withdrawn.</li>
+      </ol>
+      <p class="caps try">The three verdicts <span class="it">as the tool reports them</span></p>
+  <div class="scorer">
+    <div class="scorer-head">
+      <p class="small muted" style="margin:0">Calibrated probability that an image was generated</p>
+    </div>
+    <div class="readout">
+      <div class="meter m-en">
+        <div class="lbl"><span>Photo</span><b>0.09</b></div>
+        <div class="bar-track"><div class="bar-fill" style="width:9%"></div></div>
+      </div>
+      <div class="meter m-tl">
+        <div class="lbl"><span>AI</span><b>0.82</b></div>
+        <div class="bar-track"><div class="bar-fill" style="width:82%"></div></div>
+      </div>
+      <div class="verdict drop">Anything between 0.30 and 0.70 is reported as <b>uncertain</b>, not guessed</div>
+    </div>
+  </div>
+    </div>
+  </div>
+</div>
+</header>
+
+<div class="page-grid">
+<nav class="rail" aria-label="Chapters"><p class="caps rail-h">Contents</p></nav>
+<main>
+
+<section class="panel-sec" id="result">
+<div class="console">
+  <div class="console-head"><span class="step-no">01</span><span class="caps">The result</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">Good on the generators it has seen, and it is the worst one that matters</h2>
+    <h2 data-mode="expert">95.7% pooled over 13 families, 90.1% on the weakest, measured per family</h2>
+    </div></div>
+    <div class="console-main">
+
+  <div class="headline-num">
+    <span class="x">90.1%</span>
+    <p>on its weakest generator. The pooled figure is 95.7%, and quoting that alone would hide this.</p>
+  </div>
+
+  <p data-mode="plain">
+    A single accuracy number for a detector is close to meaningless, because it
+    depends entirely on which generators you tested. Averaging across them
+    lets a strong family carry a weak one. So every figure here is reported
+    per generator.
+  </p>
+  <p data-mode="expert">
+    Pooled accuracy is a function of test-set composition, so it is not
+    comparable across papers or releases. Reported per family on a fixed
+    seed-0 resplit, 15% test, with the same split used for every run in this
+    project so the numbers can be compared to each other.
+  </p>
+  <figure>
+    <a href="img/fig-families.png" class="fig-open"><img src="img/fig-families.png" alt="Accuracy for each of the 13 generator families, sorted worst to best. The dashed line marks the single pooled number." loading="lazy"></a>
+    <figcaption>Accuracy for each of the 13 generator families, sorted worst to best. The dashed line marks the single pooled number.</figcaption>
+  </figure>
+
+  <div class="note">
+    <p class="kicker caps">Read this one carefully</p>
+    <p>Real photographs sit at 93.2%, which means about 1 in 15 genuine photos
+    gets called AI. For a tool like this that is the expensive mistake, worse
+    than missing a fake, and it is the number to judge it on.</p>
+  </div>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="unseen">
+<div class="console">
+  <div class="console-head"><span class="step-no">02</span><span class="caps">The actual question</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">The interesting number is not the accuracy, it is what happens on a generator it never saw</h2>
+    <h2 data-mode="expert">Held-out generator family, never in training: 0.000 to 0.210 across six interventions</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    Anyone can build a detector that recognises the image generators it was
+    trained on. The useful question is what it does when someone uses a
+    generator that did not exist when the detector shipped. So two generator
+    families were held out of training completely, and the detector was
+    measured on them.
+  </p>
+  <p data-mode="expert">
+    Two families (StyleGAN3 and SFHQ-T2I, 2,500 images each) were withheld
+    entirely. Generalisation to an unseen generator is the property that
+    determines whether a detector is useful after release, and it is the
+    property almost never reported.
+  </p>
+
+  <div class="headline-num">
+    <span class="x">0.000</span>
+    <p>on the held-out generator. Not poor. Zero. All 2,500 fakes were called real.</p>
+  </div>
+
+  <p data-mode="plain">
+    Six different fixes were tried. Every one of them stayed far below a coin
+    flip, and four of them almost never got it right.
+  </p>
+  <p data-mode="expert">
+    Six interventions, each a separate training run: blur and JPEG
+    augmentation after Wang et al. 2020, an FFT magnitude input channel,
+    frozen CLIP features after Ojha et al. 2023, longer training, higher input
+    resolution, and adding a related GAN family to the training mix.
+  </p>
+  <figure>
+    <a href="img/fig-unseen.png" class="fig-open"><img src="img/fig-unseen.png" alt="Accuracy on StyleGAN3, a generator held out of training, for each of six attempted fixes. All sit far below the 0.5 coin-flip line." loading="lazy"></a>
+    <figcaption>Accuracy on StyleGAN3, a generator held out of training, for each of six attempted fixes. All sit far below the 0.5 coin-flip line.</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <p class="kicker caps">Why this is not a bug</p>
+    <p>Every one of these detectors learns what a particular generator leaves
+    behind. A generator built differently leaves something else behind, and
+    there is nothing in the training data that describes it. The failure is
+    the honest answer to the question, not a defect in the code.</p>
+  </div>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="confident">
+<div class="console">
+  <div class="console-head"><span class="step-no">03</span><span class="caps">How it fails</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">It does not fail quietly. It fails confidently</h2>
+    <h2 data-mode="expert">58.2% of unseen-generator images are confidently misclassified, only 10.5% land in the uncertain band</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    A tool that says "I am not sure" when it is out of its depth would still be
+    useful. This one does not. On the generator it never trained on, the most
+    common single outcome is a confident wrong answer.
+  </p>
+  <p data-mode="expert">
+    Measured on the deployed model with its calibrated temperature and
+    uncertain band applied. Confidence here is post-temperature-scaling, so
+    this is not an artefact of an uncalibrated sigmoid.
+  </p>
+  <figure>
+    <a href="img/fig-confident.png" class="fig-open"><img src="img/fig-confident.png" alt="For an unseen generator and for real photographs, the share of images called right, called uncertain, and called wrong with confidence." loading="lazy"></a>
+    <figcaption>For an unseen generator and for real photographs, the share of images called right, called uncertain, and called wrong with confidence.</figcaption>
+  </figure>
+
+  <p data-mode="plain">
+    Two separate detectors were built to catch exactly this, to notice "this
+    looks like nothing I was trained on" and force an uncertain verdict. Both
+    failed, and the reason is worth knowing.
+  </p>
+  <p data-mode="expert">
+    Two novelty detectors were fitted on the training distribution. Both
+    flagged under 0.5% of unseen-generator images, against 9.7% of ordinary
+    ones.
+  </p>
+
+  <div class="note warn">
+    <p class="kicker caps">The measured reason</p>
+    <p>Images from the unseen generator sat <em>closer</em> to the training
+    data than ordinary photographs did. A well made synthetic face does not
+    look unusual. Looking ordinary is the entire point of it, so the thing
+    that would flag it is the thing it is designed to defeat.</p>
+  </div>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="broke">
+<div class="console">
+  <div class="console-head"><span class="step-no">04</span><span class="caps">The retraction</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">One fix appeared to work, went live, and then did not reproduce</h2>
+    <h2 data-mode="expert">0.365 on the held-out family, unreproducible: re-running gave 0.005 to 0.305 on identical data</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    Adding a related GAN family to the training data lifted the held-out
+    generator from zero to 0.365. That was the first thing that had ever
+    worked, and it was published to the live site.
+  </p>
+  <p data-mode="expert">
+    The source-diversity ablation scored 0.365 on the held-out family at its
+    best-validation checkpoint. It was shipped on that basis.
+  </p>
+
+  <div class="note warn">
+    <p class="kicker caps">It did not reproduce</p>
+    <p>Re-running it while recording accuracy after <em>every</em> epoch,
+    instead of trusting the one saved checkpoint, gave numbers swinging
+    between <b>0.005 and 0.305</b> on identical data. The 0.365 never appeared
+    again. The checkpoint the selection rule would actually have kept scored
+    <b>0.034</b>.</p>
+  </div>
+
+  <p data-mode="plain">
+    The cause is structural rather than bad luck. Checkpoints are chosen by
+    validation accuracy, and the validation set only contains generators the
+    model trained on. So the thing choosing the checkpoint is blind to the
+    exact thing being measured, and across a noisy run it will sometimes pick
+    a lucky one.
+  </p>
+  <p data-mode="expert">
+    Checkpoint selection maximises in-distribution validation accuracy, which
+    is uncorrelated with held-out-family accuracy. With per-epoch held-out
+    variance this wide, selecting on validation is close to sampling the
+    held-out score at random, and reporting the selected checkpoint's value as
+    a result is a garden-of-forking-paths error.
+  </p>
+
+  <p data-mode="plain">The site was corrected to report a range instead of the single number.</p>
+  <p data-mode="expert">The published figure was replaced with the per-epoch range and the selection rule was written down in advance for later runs.</p>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="confound">
+<div class="console">
+  <div class="console-head"><span class="step-no">05</span><span class="caps">The confound</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">A decision tree that never sees a pixel scores 0.861</h2>
+    <h2 data-mode="expert">Metadata-only baseline: 0.861 against the model's 0.927, 11 of 12 fake families perfectly separable</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    Before trying anything else, one cheap test: give a simple decision tree
+    only the original file's width, height and format. No pixels at all. If
+    the dataset is clean it should score near a coin flip.
+  </p>
+  <p data-mode="expert">
+    Decision tree on five features derived from source metadata: width,
+    height, area, aspect ratio and container format. No image content. Trained
+    and evaluated on the identical resplit as the real model.
+  </p>
+
+  <div class="headline-num">
+    <span class="x">0.861</span>
+    <p>from file metadata alone, against 0.927 for the real model on the same split.</p>
+  </div>
+
+  <div class="tw"><table>
+    <thead><tr><th>What the classifier sees</th><th class="num">Accuracy</th></tr></thead>
+    <tbody>
+      <tr><td>Width, height and format only, no pixels</td><td class="num">0.861</td></tr>
+      <tr><td>The trained model at the time</td><td class="num">0.927</td></tr>
+      <tr><td>Fake families separated perfectly by metadata</td><td class="num">11 of 12</td></tr>
+    </tbody>
+  </table></div>
+
+  <p data-mode="plain">
+    Class correlates with where the file came from. Each generator's images
+    were born at a particular size and saved in a particular format, so the
+    detector can do well by learning provenance rather than by looking at the
+    picture.
+  </p>
+  <p data-mode="expert">
+    Source resolution is near perfectly predictive of family. BigGAN is
+    generated at 128px and upscaled, Midjourney at 1024px and downscaled, and
+    resampling history survives normalisation into the tensor.
+  </p>
+
+  <div class="note warn">
+    <p class="kicker caps">What this does to the headline</p>
+    <p>StyleGAN3 is the only family whose fakes and real comparisons match on
+    resolution, format and content. It is also the only family the model finds
+    hard. On that reading its low score is not a broken family, it is the only
+    number here being measured fairly, and the high pooled figure is the one to
+    distrust.</p>
+  </div>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="attempt7">
+<div class="console">
+  <div class="console-head"><span class="step-no">06</span><span class="caps">Seventh attempt</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">Five more ideas, written down before running any of them</h2>
+    <h2 data-mode="expert">Pre-registered rules, three seeds per arm, per-epoch logging, selection rule fixed in advance</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    After six failures, the rules were written down before anything was run:
+    the held-out family and test sets could not change, at least three
+    training runs per idea, accuracy logged after every epoch, the rule for
+    picking a checkpoint fixed in advance, and results reported as a range
+    rather than a best number.
+  </p>
+  <p data-mode="expert">
+    Pre-registered protocol: frozen splits, n=3 seeds per arm, per-epoch
+    per-family evaluation on validation and test, checkpoint selection rule
+    committed before the first run, and a shipping gate requiring a win on
+    every seed with no family regressing more than 2 points.
+  </p>
+
+  <div class="tw"><table>
+    <thead><tr><th>Idea</th><th>Cost</th><th>Outcome</th></tr></thead>
+    <tbody>
+      <tr><td>Choose the decision threshold on validation</td><td>no GPU</td><td>Delivered a trade-off curve, see below</td></tr>
+      <tr><td>Neighbouring pixel relationships (Tan et al. 2024)</td><td>no GPU</td><td>Dropped by its own pre-check</td></tr>
+      <tr><td>Leave-one-family-out checkpoint selection</td><td>no GPU</td><td>Clean negative</td></tr>
+      <tr><td>Resolution-matched input</td><td>GPU</td><td>Not run, quota exhausted</td></tr>
+      <tr><td>Family-balanced sampling</td><td>GPU</td><td>Not run, quota exhausted</td></tr>
+    </tbody>
+  </table></div>
+
+  <p data-mode="plain">
+    The pixel-relationship idea is the one worth explaining. It looks for the
+    faint grid pattern that image generators leave when they build a picture by
+    repeatedly enlarging it. Before spending any GPU time, it was tested on a
+    generator known to have that pattern, as a control.
+  </p>
+  <p data-mode="expert">
+    NPR computes the residual between an image and its own nearest-neighbour
+    downsample-upsample cycle. The pre-check ran the same measurement on
+    BigGAN as a positive control, so that a null result on StyleGAN3 would be
+    interpretable rather than ambiguous.
+  </p>
+
+  <div class="tw"><table>
+    <thead><tr><th>Comparison</th><th class="num">Accuracy</th></tr></thead>
+    <tbody>
+      <tr><td>BigGAN against real photos (the control)</td><td class="num">0.674</td></tr>
+      <tr><td>StyleGAN3 against its own matched real photos</td><td class="num">0.577</td></tr>
+      <tr><td>StyleGAN3 against all real photos</td><td class="num">0.696</td></tr>
+    </tbody>
+  </table></div>
+
+  <p data-mode="plain">
+    The control worked, so the null result can be trusted: the method sees
+    ordinary generators and genuinely cannot see StyleGAN3. That fits, because
+    StyleGAN3 was published as "Alias-Free GAN", redesigned specifically to
+    remove the grid this method looks for. The idea was dropped without
+    spending any GPU time on it.
+  </p>
+  <p data-mode="expert">
+    Control at 0.674 with the fair comparison at 0.577 is consistent with
+    StyleGAN3's stated design goal (Karras et al., NeurIPS 2021). Note also
+    that the third row, 0.696 against all reals, is an independent
+    reproduction of the provenance confound in section 05: most of the
+    apparent signal disappears once the real images are matched.
+  </p>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="shipped">
+<div class="console">
+  <div class="console-head"><span class="step-no">07</span><span class="caps">What shipped</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">The model was replaced, and it broke a rule set before the run</h2>
+    <h2 data-mode="expert">Seed 2 selected on validation: +3.0 overall, +39.4 on StyleGAN3, -3.2 on Midjourney against a 2 point gate</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    Retraining on the current dataset, which has grown since the previous
+    model was trained, beat it on every run. That is the model now on the site.
+    The honest label is more training data rather than a better method:
+    architecture, epochs, learning rate and batch size are all unchanged.
+  </p>
+  <p data-mode="expert">
+    EfficientNet-B0, three seeds, five epochs, identical hyperparameters. The
+    corpus grew from 10 fake families and 5,000 reals to 12 and 8,245. Seed 2
+    selected by the pre-committed rule, highest overall validation accuracy.
+  </p>
+
+  <div class="tw"><table>
+    <thead><tr><th>Family</th><th class="num">Before</th><th class="num">Now</th><th class="num">Change</th></tr></thead>
+    <tbody>
+      <tr><td>Pooled over all families</td><td class="num">0.927</td><td class="num">0.957</td><td class="num">+0.030</td></tr>
+      <tr><td>StyleGAN3</td><td class="num">0.515</td><td class="num">0.909</td><td class="num">+0.394</td></tr>
+      <tr><td>AI artwork</td><td class="num">0.869</td><td class="num">0.973</td><td class="num">+0.104</td></tr>
+      <tr><td><b style="color:var(--proj)">Real photographs</b></td><td class="num">0.946</td><td class="num">0.932</td><td class="num">-0.014</td></tr>
+      <tr><td><b style="color:var(--proj)">Midjourney</b></td><td class="num">0.933</td><td class="num">0.901</td><td class="num">-0.032</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note warn">
+    <p class="kicker caps">The gate it failed</p>
+    <p>The rule written before the run said no family may get worse by more
+    than 2 points. Midjourney is 3.2 points worse. It passed the first check
+    only because that check was run on the average of three seeds, where
+    Midjourney landed at exactly 2.0. An average is not a model. Checked one
+    seed at a time, <b>no seed passes</b>: seed 0 is 3.7 points down on
+    Midjourney, seed 1 is 3.4 down on real photographs, seed 2 is 3.2 down on
+    Midjourney.</p>
+  </div>
+
+  <p data-mode="plain">
+    It shipped anyway, as a deliberate choice, and the broken rule is recorded
+    here rather than dropped. Real-photo accuracy also moved the wrong way,
+    from 94.6% to 93.2%, which was one of the things the attempt set out to
+    improve.
+  </p>
+  <p data-mode="expert">
+    Shipping over a failed pre-registered gate is recorded in the repository
+    and in this page. Calibration was refitted on the same validation split
+    used for selection, temperature 1.334 to 1.369, and expected calibration
+    error improved from 0.0112 to 0.0036.
+  </p>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="threshold">
+<div class="console">
+  <div class="console-head"><span class="step-no">08</span><span class="caps">The trade</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">Fewer false accusations always costs caught fakes</h2>
+    <h2 data-mode="expert">Threshold swept on validation, reported on test: no operating point improves both rates</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    The one lever that needs no retraining is where the cutoff sits between
+    "real" and "generated". It was never chosen deliberately, it was just left
+    at the halfway point. Sweeping it shows exactly what the choice costs.
+  </p>
+  <p data-mode="expert">
+    Threshold swept on the validation split and reported on test, so the
+    operating point is not selected on the data it is scored against.
+  </p>
+  <figure>
+    <a href="img/fig-threshold.png" class="fig-open"><img src="img/fig-threshold.png" alt="As the decision threshold rises, the share of real photos wrongly called AI falls and the share of fakes caught falls with it." loading="lazy"></a>
+    <figcaption>As the decision threshold rises, the share of real photos wrongly called AI falls and the share of fakes caught falls with it.</figcaption>
+  </figure>
+
+  <div class="tw"><table>
+    <thead><tr><th>Cutoff</th><th class="num">Real photos wrongly accused</th><th class="num">Fakes caught</th></tr></thead>
+    <tbody>
+      <tr><td>0.50, the shipped setting</td><td class="num">5.4%</td><td class="num">92.2%</td></tr>
+      <tr><td>0.70</td><td class="num">3.0%</td><td class="num">87.3%</td></tr>
+      <tr><td>0.80</td><td class="num">2.0%</td><td class="num">83.0%</td></tr>
+    </tbody>
+  </table></div>
+
+  <p data-mode="plain">
+    There is no setting that improves both. Which point to ship is a judgement
+    about which mistake is worse, not a technical question, so it is written
+    down here rather than inherited from a default.
+  </p>
+  <p data-mode="expert">
+    The curve is one model's ROC trade-off, not a choice between models.
+    Nothing was changed; the sweep exists so the operating point is a
+    deliberate decision with a published cost.
+  </p>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="limits">
+<div class="console">
+  <div class="console-head"><span class="step-no">09</span><span class="caps">Limits</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">What this cannot do</h2>
+    <h2 data-mode="expert">Failure modes and scope</h2>
+    </div></div>
+    <div class="console-main">
+
+  <ul>
+    <li data-mode="plain"><b>A generator it has not seen.</b> This is the main one. It scored 0.000 on a held-out family and it fails confidently, so a high score on a new generator means very little.</li>
+    <li data-mode="expert"><b>Unseen generator families.</b> 0.000 held-out accuracy with 58.2% confident misclassification. No calibration or novelty signal recovers it.</li>
+
+    <li data-mode="plain"><b>Real photos get accused.</b> About 1 in 15. If you only test it on AI images you will never notice this, and it is the mistake that actually costs someone something.</li>
+    <li data-mode="expert"><b>False accusation rate 6.8%</b> at the shipped threshold, measured on the real-photograph test slice.</li>
+
+    <li data-mode="plain"><b>The dataset flatters it.</b> File size and format alone get 0.861, so some of the headline accuracy is the detector recognising where files came from, not what is in them.</li>
+    <li data-mode="expert"><b>Provenance confound.</b> Metadata-only baseline 0.861. Absolute accuracy figures are inflated by an unmeasured amount; the differences between runs on the same split remain valid.</li>
+
+    <li data-mode="plain"><b>Heavy recompression hurts it.</b> A screenshot of a screenshot, or something re-saved by several apps, is harder than the original file.</li>
+    <li data-mode="expert"><b>JPEG recompression degrades accuracy</b> monotonically with quality loss; the published curve was measured on the previous model and is pending re-measurement.</li>
+
+    <li data-mode="plain"><b>It is not evidence.</b> It is one number from one model. It should change how closely you look at something, not settle anything.</li>
+    <li data-mode="expert"><b>Not admissible as provenance.</b> No C2PA verification, no saliency map, single-model single-score output.</li>
+  </ul>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="panel-sec" id="repro">
+<div class="console">
+  <div class="console-head"><span class="step-no">10</span><span class="caps">Run it yourself</span></div>
+  <div class="console-body">
+    <div class="console-side"><div class="side-stick">
+    <h2 data-mode="plain">Everything here can be rebuilt</h2>
+    <h2 data-mode="expert">Commands, hardware and cost</h2>
+    </div></div>
+    <div class="console-main">
+
+  <p data-mode="plain">
+    The detector runs in your browser, so you can try it on your own images
+    without uploading anything. Every figure on this page is drawn by a script
+    from the result files in the repository, so re-running the script rebuilds
+    them.
+  </p>
+  <p data-mode="expert">
+    Client-side ONNX Runtime Web inference. Figures are regenerated from
+    committed JSON and report files, so a stale chart is a build failure
+    rather than an oversight.
+  </p>
+
+  <div class="card">
+    <pre><code>git clone https://github.com/Zeref538/FORGE
+cd FORGE
+python docs/make_figures.py        # rebuild every figure on this page
+python -m http.server -d web 8000  # then open localhost:8000</code></pre>
+  </div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Model</td><td>EfficientNet-B0, 4.05M parameters, 16.0 MB ONNX</td></tr>
+      <tr><td>Training hardware</td><td>Free Kaggle Tesla T4</td></tr>
+      <tr><td>Measured cost</td><td>255 seconds per epoch, 1.06 GPU-hours for 3 seeds of 5 epochs</td></tr>
+      <tr><td>Money spent</td><td>&#8369;0</td></tr>
+      <tr><td>Training corpus</td><td>12 generator families and 8,245 real photographs, 35,995 images</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="side-cta">
+    <a class="pill" href="index.html">Open the detector</a>
+    <p class="small muted">Runs in your browser. The image never leaves your device.</p>
+  </div>
+
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+</div>
+
+<section class="closing">
+  <p class="display closing-line">It knows the generators it was shown. <span class="it">The rest of this page is about the ones it was not.</span></p>
+</section>
+
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div>
+      <div class="author">
+        <img src="img/john.jpg" alt="" width="56" height="56">
+        <div>
+          <p class="author-name">John Andrei Martinez</p>
+          <p class="author-role">Builds and measures small machine learning systems. This page is one of his case studies.</p>
+          <a class="author-link" href="https://johnandrei.vercel.app">Visit my portfolio</a>
+        </div>
+      </div>
+    </div>
+    <nav aria-label="More">
+      <p class="foot-h">This project</p>
+      <a href="index.html">Open the detector</a>
+      <a href="https://github.com/Zeref538/FORGE">Source code</a>
+      <a href="https://github.com/Zeref538/FORGE/blob/main/docs/ATTEMPT_7.md">The seventh attempt, in full</a>
+    </nav>
+    <nav aria-label="Elsewhere">
+      <p class="foot-h">More work</p>
+      <a href="https://johnandrei.vercel.app">Portfolio</a>
+      <a href="https://zeref538.github.io/liitllm/">LiitLLM, a Taglish language model</a>
+      <a href="https://github.com/Zeref538">GitHub</a>
+    </nav>
+  </div>
+  <div class="foot-strip caps">
+    <span>FORGE case study</span><span>EfficientNet-B0 &middot; ONNX Runtime Web &middot; free Kaggle T4</span><span>Runs client side</span>
+  </div>
+  <div class="wrap foot-base small">
+    Figures drawn by <code>docs/make_figures.py</code> from the result files in
+    the repository. Fonts: Schibsted Grotesk, Newsreader and Sora, SIL OFL.
+  </div>
+</footer>
+
+<script>
+/* ---------- controls ---------- */
+const root = document.documentElement;
+function setView(v) {
+  root.dataset.view = v;
+  document.getElementById("m-plain").setAttribute("aria-pressed", v === "plain");
+  document.getElementById("m-expert").setAttribute("aria-pressed", v === "expert");
+  try { localStorage.setItem("liit-view", v); } catch (e) {}
+}
+document.getElementById("m-plain").addEventListener("click", () => setView("plain"));
+document.getElementById("m-expert").addEventListener("click", () => setView("expert"));
+
+document.getElementById("theme").addEventListener("click", () => {
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const cur = root.dataset.theme || (dark ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  try { localStorage.setItem("liit-theme", next); } catch (e) {}
+});
+
+try {
+  const v = localStorage.getItem("liit-view"); if (v) setView(v);
+  const t = localStorage.getItem("liit-theme"); if (t) root.dataset.theme = t;
+} catch (e) {}
+
+// Chapter rail: built from each section's label, current one highlighted.
+(() => {
+  const rail = document.querySelector(".rail");
+  const secs = [...document.querySelectorAll("main section[id]")];
+  const links = secs.map(sec => {
+    const no = sec.querySelector(".console-head .step-no");
+    const title = sec.querySelector(".console-head .caps");
+    if (!no || !title) return null;
+    const a = document.createElement("a");
+    a.href = "#" + sec.id;
+    a.innerHTML = `<span>${no.textContent.trim()}</span>${title.textContent.trim()}`;
+    rail.appendChild(a);
+    return [sec, a];
+  }).filter(Boolean);
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(([sec, a]) => a.setAttribute("aria-current", sec === e.target));
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  links.forEach(([sec]) => io.observe(sec));
+})();
+
+// Border glow: same maths as the portfolio's BorderGlow.jsx, one listener for every card.
+document.querySelectorAll(".console").forEach(card => {
+  card.prepend(Object.assign(document.createElement("span"), { className: "edge-light" }));
+  card.addEventListener("pointermove", e => {
+    const r = card.getBoundingClientRect();
+    const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+    // 0 at the centre, 1 on the edge, whichever edge is nearer in proportion
+    const edge = Math.min(Math.max(Math.abs(dx) / (r.width / 2), Math.abs(dy) / (r.height / 2)), 1);
+    let angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    if (angle < 0) angle += 360;
+    card.style.setProperty("--edge", (edge * 100).toFixed(1));
+    card.style.setProperty("--angle", angle.toFixed(1) + "deg");
+  });
+});
+
+// Dot field: a grid of dots that grow, turn clay and lean toward the pointer.
+// Same approach as the portfolio's ParticleField.jsx; sleeps when the pointer is still.
+(() => {
+  const canvas = document.querySelector(".dot-field");
+  const ctx = canvas.getContext("2d");
+  const dpr = Math.min(devicePixelRatio || 1, 2), GAP = 22, RADIUS = 140;
+  let dots = [], mouse = { x: -9999, y: -9999 }, raf = null, idle = 0, colours;
+  const readColours = () => {
+    const cs = getComputedStyle(document.documentElement);
+    colours = { dot: cs.getPropertyValue("--dot").trim() || "rgba(28,25,23,.13)",
+                hot: cs.getPropertyValue("--proj").trim() || "#b0401f" };
+  };
+  const build = () => {
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dots = [];
+    for (let x = GAP / 2; x < innerWidth; x += GAP)
+      for (let y = GAP / 2; y < innerHeight; y += GAP) dots.push({ ox: x, oy: y, x, y });
+  };
+  const draw = () => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    let moving = false;
+    for (const d of dots) {
+      const dx = mouse.x - d.ox, dy = mouse.y - d.oy, dist = Math.hypot(dx, dy);
+      const t = dist < RADIUS ? 1 - dist / RADIUS : 0;           // 0 far away, 1 under the pointer
+      const tx = d.ox + dx * 0.08 * t, ty = d.oy + dy * 0.08 * t;
+      d.x += (tx - d.x) * 0.2; d.y += (ty - d.y) * 0.2;
+      if (Math.abs(tx - d.x) > 0.05 || Math.abs(ty - d.y) > 0.05) moving = true;
+      const size = 2 + t * 2;
+      ctx.globalAlpha = t ? 0.35 + t * 0.65 : 1;
+      ctx.fillStyle = t ? colours.hot : colours.dot;
+      ctx.beginPath(); ctx.arc(d.x, d.y, size / 2, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    idle = mouse.x === -9999 && !moving ? idle + 1 : 0;
+    raf = idle > 30 ? null : requestAnimationFrame(draw);
+  };
+  const wake = () => { if (raf === null) raf = requestAnimationFrame(draw); };
+  readColours(); build(); draw();
+  addEventListener("resize", () => { build(); wake(); });
+  // theme switch changes the colours: re-read them
+  new MutationObserver(() => { readColours(); wake(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;   // static dots only
+  addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; wake(); }, { passive: true });
+  document.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+})();
+</script>
+
+</body>
+</html>

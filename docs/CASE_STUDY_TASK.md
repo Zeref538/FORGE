@@ -6,10 +6,16 @@ shared design, then cleans up the project.
 
 ## Where the page goes
 
-**Add a new page at `case-study.html` in the repo root.** GitHub
-Pages serves the repo root of `main`, and the live detector at
-https://zeref538.github.io/FORGE/ is the `index.html` there. Do not touch the
-detector's files. Link the two pages to each other.
+**Add a new page at `web/case-study.html`.** This file previously said the
+repo root, which was wrong and would have produced a page that never went
+live. The site does NOT deploy from the repo root:
+`.github/workflows/deploy-pages.yml` uploads the `web/` folder as the site,
+and its trigger is `paths: web/**`, so a page at the root would neither be
+published nor even fire a deploy. The live detector at
+https://zeref538.github.io/FORGE/ is `web/index.html`. Fonts, images and the
+figures all go under `web/` too, beside the page that references them. Do not
+touch the detector's own files beyond linking to the case study. Link the two
+pages to each other.
 
 ## The story this page tells
 

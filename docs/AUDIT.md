@@ -333,3 +333,64 @@ The hash added now covers the entry script and not the `.wasm` and `.mjs` it
 pulls in afterwards, so treat it as narrowing the hole rather than closing it.
 Closing it means vendoring onnxruntime-web into `web/` and serving it from the
 same origin. That is the recommendation; it needs a call on repo size first.
+
+---
+
+# Cleanup, 2026-09-29
+
+Run alongside the case-study page.
+
+## Removed
+
+- `ml/phase1/__pycache__/` and `ml/phase2/__pycache__/`, untracked build junk.
+- 17 dead CSS rules on the case-study page, for LiitLLM widgets this page does
+  not have (`.chip`, `.chips`, `.gen-tag`, `.two`, `.big`, `.legend`, `.pair`,
+  `.doc-fig img`, `.verdict.keep`).
+
+One near miss worth recording. The first pruner dropped a whole rule whenever
+any of its comma-separated selectors matched, which silently deleted
+`.note, blockquote, .card, pre, .tw, .doc-fig img` - the shared card styling
+the page depends on. Only `.doc-fig img` was dead. It now trims the dead
+selector and keeps the rule. The same pass also read its own output as input,
+so the bad prune survived a rebuild; it now always reads the pristine source.
+
+## Kept, despite looking unused
+
+`confidence_check.py`, `degradation_eval.py`, `ensemble_eval.py`,
+`export_attempt7.py`, `lofo_selection.py`, `npr_precheck.py` and
+`ood_check_freq.py` are named by no other file. They are not dead: each is a
+standalone entry point that produced a committed result file, so they are the
+reproducibility record for numbers this project publishes.
+
+`web/_headers` is kept too. It does nothing on GitHub Pages, and now says so.
+
+## Big untracked files: John runs these, not me
+
+About 5.9 GB. Nothing here is deleted automatically.
+
+| Path | Size | Safe to delete? |
+|---|---:|---|
+| `ml/phase1/output/normalized.zip` | 1.8 GB | **Yes.** The upload artifact for the Kaggle dataset. It was already uploaded, and no script or document references it. |
+| `ml/phase1/output/normalized_new/` | 1.5 GB | **Yes.** A staging copy from a rebuild. Referenced by nothing at all: no script, no document, no config. |
+| `ml/phase1/output/normalized/` | 1.9 GB | **No, not yet.** This is the working image set. Eleven scripts read it, including the threshold sweep and the export. It is re-downloadable from the Kaggle dataset, so it is recoverable, but deleting it means any local re-run starts with a multi-gigabyte download. |
+| `ml/**/output/*.pt` (22 files) | 705 MB | **Mostly yes, one at a time.** Every checkpoint is rebuildable by re-running its kernel, and the one that matters is already exported to `web/model/forge_model.onnx`. Keep `attempt7_baseline/output/attempt7_baseline_seed2.pt` until the shipped model settles, because it is the only copy of the weights now live on the site. |
+
+The two safe ones, 3.3 GB, in PowerShell:
+
+```powershell
+cd "C:\Users\johna\OneDrive\Documents\Portfolio\FORGE"
+Remove-Item -Force  "ml\phase1\output\normalized.zip"
+Remove-Item -Recurse -Force "ml\phase1\output\normalized_new"
+```
+
+Checkpoints except the shipped one, 670 MB or so:
+
+```powershell
+cd "C:\Users\johna\OneDrive\Documents\Portfolio\FORGE"
+Get-ChildItem -Recurse -Filter *.pt -Path ml |
+  Where-Object { $_.Name -ne "attempt7_baseline_seed2.pt" } |
+  Remove-Item -Force
+```
+
+Check what the second one would remove before running it, by swapping
+`Remove-Item -Force` for `Select-Object FullName, @{n="MB";e={[math]::Round($_.Length/1MB)}}`.
