@@ -1,0 +1,148 @@
+{
+  "rows": [
+    {
+      "family": "real-and-fake-ai-generated-art-images-dataset/aigen",
+      "baseline_mean": 0.9715555555555556,
+      "baseline_min": 0.968,
+      "baseline_max": 0.9733333333333334,
+      "lofo_mean": 0.9164444444444445,
+      "lofo_min": 0.808,
+      "lofo_max": 0.9733333333333334,
+      "delta": -0.05511111111111111,
+      "wins_all_seeds": false
+    },
+    {
+      "family": "ai-vs-real-images-dataset/aigen",
+      "baseline_mean": 0.956140350877193,
+      "baseline_min": 0.9473684210526315,
+      "baseline_max": 0.9736842105263158,
+      "lofo_mean": 0.956140350877193,
+      "lofo_min": 0.9473684210526315,
+      "lofo_max": 0.9736842105263158,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "real",
+      "baseline_mean": 0.9324178782983307,
+      "baseline_min": 0.9119547657512116,
+      "baseline_max": 0.9531502423263328,
+      "lofo_mean": 0.9324178782983307,
+      "lofo_min": 0.9119547657512116,
+      "lofo_max": 0.9531502423263328,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "deepfake-face-images/Fake",
+      "baseline_mean": 0.9893333333333333,
+      "baseline_min": 0.9813333333333333,
+      "baseline_max": 0.9946666666666667,
+      "lofo_mean": 0.9893333333333333,
+      "lofo_min": 0.9813333333333333,
+      "lofo_max": 0.9946666666666667,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "real-vs-fake-faces-stylegan3/Fake faces",
+      "baseline_mean": 0.8773333333333333,
+      "baseline_min": 0.7893333333333333,
+      "baseline_max": 0.9333333333333333,
+      "lofo_mean": 0.8773333333333333,
+      "lofo_min": 0.7893333333333333,
+      "lofo_max": 0.9333333333333333,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "sfhq-t2i-synthetic-faces-from-text-2-image-models/sfhq-t2i-synthetic-faces-from-text-2-image-models",
+      "baseline_mean": 0.9946666666666667,
+      "baseline_min": 0.992,
+      "baseline_max": 0.9973333333333333,
+      "lofo_mean": 0.9946666666666667,
+      "lofo_min": 0.992,
+      "lofo_max": 0.9973333333333333,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/ADM",
+      "baseline_mean": 0.9537777777777777,
+      "baseline_min": 0.9466666666666667,
+      "baseline_max": 0.9626666666666667,
+      "lofo_mean": 0.9537777777777777,
+      "lofo_min": 0.9466666666666667,
+      "lofo_max": 0.9626666666666667,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/BigGAN",
+      "baseline_mean": 1.0,
+      "baseline_min": 1.0,
+      "baseline_max": 1.0,
+      "lofo_mean": 1.0,
+      "lofo_min": 1.0,
+      "lofo_max": 1.0,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/Midjourney",
+      "baseline_mean": 0.9137777777777778,
+      "baseline_min": 0.896,
+      "baseline_max": 0.944,
+      "lofo_mean": 0.9137777777777778,
+      "lofo_min": 0.896,
+      "lofo_max": 0.944,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/VQDM",
+      "baseline_mean": 0.9671111111111111,
+      "baseline_min": 0.96,
+      "baseline_max": 0.9733333333333334,
+      "lofo_mean": 0.9671111111111111,
+      "lofo_min": 0.96,
+      "lofo_max": 0.9733333333333334,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/glide",
+      "baseline_mean": 0.9955555555555555,
+      "baseline_min": 0.9946666666666667,
+      "baseline_max": 0.9973333333333333,
+      "lofo_mean": 0.9955555555555555,
+      "lofo_min": 0.9946666666666667,
+      "lofo_max": 0.9973333333333333,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/stable_diffusion_v_1_5",
+      "baseline_mean": 0.9555555555555555,
+      "baseline_min": 0.9386666666666666,
+      "baseline_max": 0.968,
+      "lofo_mean": 0.9555555555555555,
+      "lofo_min": 0.9386666666666666,
+      "lofo_max": 0.968,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    },
+    {
+      "family": "unbiased-tiny-genimage/wukong",
+      "baseline_mean": 0.9626666666666667,
+      "baseline_min": 0.9573333333333334,
+      "baseline_max": 0.9706666666666667,
+      "lofo_mean": 0.9626666666666667,
+      "lofo_min": 0.9573333333333334,
+      "lofo_max": 0.9706666666666667,
+      "delta": 0.0,
+      "wins_all_seeds": true
+    }
+  ],
+  "verdict": "Leave-one-family-out selection does not help: mean -0.004 across families. With only 5 epochs per seed the rule is choosing between very similar checkpoints, so there may be little for any rule to find."
+}

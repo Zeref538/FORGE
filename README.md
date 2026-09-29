@@ -121,7 +121,7 @@ someone uses a generator that did not exist when this shipped?*
 
 The answer was **0.000**. Not "poor" — zero. All 2,500 fakes called real.
 
-Six attempts to fix it:
+Seven attempts to fix it:
 
 | attempt | accuracy on the unseen family |
 |---|---:|
@@ -131,8 +131,40 @@ Six attempts to fix it:
 | blur + JPEG augmentation (Wang et al. 2020) | 0.000 |
 | CLIP frozen features (Ojha et al. 2023) | 0.003 |
 | adding a related GAN family to training | 0.365 |
+| attempt 7 (see `docs/ATTEMPT_7.md`) | not measured |
 
-The last one appeared to work, and **was published to the site.**
+Attempt 7 is the row without a number, and the reason is the honest one: the
+two ideas aimed at the unseen family both needed a GPU, and the weekly Kaggle
+quota ran out before they could run. What it did produce is written up in
+full, including a result it did not go looking for.
+
+Three of its five ideas cost no GPU time at all. Choosing the decision
+threshold on validation gave a trade-off curve instead of a single number:
+at the shipped threshold of 0.5, 5.4% of real photos are called AI; at 0.8
+that falls to 2.0%, paid for with fake recall dropping from 92.2% to 83.0%.
+Nothing was changed, but the choice is now recorded rather than inherited.
+NPR (Tan et al., CVPR 2024) was dropped by a pre-check with a positive
+control: it separates BigGAN at 0.674 and StyleGAN3 at 0.577, near chance,
+which is what you would expect from a generator published as *Alias-Free
+GAN*. Leave-one-family-out checkpoint selection picked the same epoch as the
+current rule in 12 of 13 cases, so it is a clean negative.
+
+The uncomfortable finding came before any of that. **A decision tree given
+only each file's width, height and format — no pixels — scores 0.861, against
+0.927 for the real model, and separates eleven of twelve fake families
+perfectly.** Class correlates with source resolution. StyleGAN3 is the only
+family whose fakes and reals match on resolution, format and content, and it
+is the only family the model finds hard. On that reading its 51.5% is not a
+broken family; it is the only number in the table being measured fairly.
+
+A three-seed retrain on the current dataset reached 0.955 overall and 0.877
+on StyleGAN3, against 0.927 and 0.515, with no family more than 2 points
+worse. That clears the accuracy bar set before the run, but it is a data
+result rather than a model one: the dataset has grown from 10 fake families
+and 5,000 reals to 12 and 8,245 since the shipped model was trained. It has
+not been exported, recalibrated or shipped.
+
+The last of the six appeared to work, and **was published to the site.**
 
 **It did not reproduce.** Re-running while logging accuracy after *every*
 training epoch — instead of trusting the single saved checkpoint — showed
