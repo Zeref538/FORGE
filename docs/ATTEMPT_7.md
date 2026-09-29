@@ -508,7 +508,67 @@ code is written, syntax-checked and committed, waiting for the quota window.
 
 ## What ships
 
-**Nothing yet, and nothing without your call.**
+**The attempt-7 seed-2 checkpoint now ships**, on an explicit instruction and
+over a failing gate. Both facts are recorded here.
+
+Seed 2 is what the pre-written selection rule chooses: highest overall
+validation accuracy of the three (0.9535, against 0.9516 and 0.9487).
+
+Export and calibration, `ml/phase2/output/ATTEMPT7_EXPORT.md`:
+
+| | value |
+|---|---:|
+| temperature (refitted, was 1.334) | 1.3694 |
+| uncertain band (was +/-0.05) | +/-0.20 |
+| ECE before / after calibration | 0.0112 / 0.0036 |
+| ONNX size | 16.0 MB (unchanged) |
+| max abs(torch - onnx), 16 images | 0.000030 PASS |
+| images landing in the uncertain band | 5.2% |
+
+Measured through the deployed ONNX, not the checkpoint:
+
+| family | was | now | change |
+|---|---:|---:|---:|
+| overall | 0.927 | 0.957 | +0.030 |
+| StyleGAN3 | 0.515 | 0.909 | +0.394 |
+| StyleGAN / 2 | 0.968 | 0.992 | +0.024 |
+| AI artwork | 0.869 | 0.973 | +0.104 |
+| GLIDE | 0.995 | 0.997 | +0.002 |
+| BigGAN | 1.000 | 1.000 | 0.000 |
+| SFHQ-T2I | 0.987 | 0.997 | +0.010 |
+| ADM | 0.957 | 0.952 | -0.005 |
+| VQDM | 0.973 | 0.960 | -0.013 |
+| Wukong | 0.973 | 0.960 | -0.013 |
+| Stable Diffusion 1.5 | 0.965 | 0.960 | -0.005 |
+| **real photographs** | 0.946 | **0.932** | **-0.014** |
+| **Midjourney** | 0.933 | **0.901** | **-0.032** |
+
+### The gate failed, and averaging is what hid it
+
+Rule 3 of Part 3: no other family worse by more than 2 points. Midjourney is
+-3.2. On the three-seed mean it was -2.0, exactly on the line, which is how
+it passed the first check. That check was wrong to run on the mean: the mean
+is not a model, and the thing that ships is one set of weights.
+
+Checked across all three, no seed passes:
+
+| seed | val acc (the selection rule) | Midjourney | real photographs |
+|---|---:|---:|---:|
+| 0 | 0.9487 | 0.896 (-3.7) | 0.953 (+0.7) |
+| 1 | 0.9516 | 0.944 (+1.1) | 0.912 (-3.4) |
+| 2 | **0.9535** | 0.901 (-3.2) | 0.932 (-1.4) |
+
+Seed 1 survives on Midjourney but fails harder on real photographs, which is
+the error this project says matters most. Picking it anyway would also mean
+choosing a seed on test results after seeing them, which is the exact
+practice the rules were written to prevent.
+
+**Target (b) moved backwards.** Real-photo accuracy went 94.6% to 93.2%, so
+roughly 1 in 15 genuine photos is now wrongly accused instead of 1 in 19.
+Idea 1's threshold curve is the lever for that if it needs pulling, and it
+should be re-swept against these weights before being used.
+
+Reverting is one commit.
 
 The baseline clears the accuracy gate, but the gate only ever covered
 accuracy. Shipping it means exporting to ONNX, re-calibrating (the deployed
