@@ -4,6 +4,19 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>FORGE — fake or real</title>
+<script>
+  // Set the theme before first paint. Anything later gives a flash of the
+  // wrong colours. localStorage throws in some privacy modes, so the whole
+  // read is guarded and simply falls through to the OS setting.
+  (function(){
+    try{
+      var saved = localStorage.getItem("forge-theme");
+      if(saved === "light" || saved === "dark"){
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    }catch(e){}
+  })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.0/dist/ort.min.js"></script>
 <style>
   :root{
@@ -15,8 +28,8 @@
     --line:#B7BBAF;
     --line-soft:#D3D6CC;
     --real:#2B6E5E;
-    --fake:#B4432A;
-    --uncertain:#B5892E;
+    --fake:#AE4129;
+    --uncertain:#7E5F20;
     --serif: 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
     --sans: -apple-system, 'Segoe UI', system-ui, sans-serif;
     --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -63,6 +76,33 @@
   .navlinks{display:flex;gap:26px;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);}
   .navlinks a{text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px;transition:border-color .15s;}
   .navlinks a:hover{border-color:var(--ink-soft);}
+  #theme-toggle{
+    font:inherit;color:var(--ink-soft);background:none;
+    border:1px solid var(--line);border-radius:0;
+    padding:4px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;
+    text-transform:uppercase;letter-spacing:0.06em;line-height:1.4;
+    transition:color .15s,border-color .15s;
+  }
+  #theme-toggle:hover{color:var(--ink);border-color:var(--ink-soft);}
+  #theme-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  /* Filled disc for dark, ring for light - readable without relying on colour */
+  .t-ico{
+    width:10px;height:10px;border:1.5px solid currentColor;border-radius:50%;
+    flex:none;background:currentColor;
+  }
+  :root[data-theme="light"] .t-ico{background:none;}
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]) .t-ico{background:none;}
+  }
+  /* The nav row has no slack on a phone: brand plus three links plus the
+     toggle overflows 390px. Let it wrap and drop the button's text, which
+     aria-label still carries for screen readers. */
+  @media (max-width:600px){
+    nav.top .wrap{flex-wrap:wrap;gap:12px;}
+    .navlinks{gap:18px;font-size:11px;}
+    #theme-toggle .t-lbl{display:none;}
+    #theme-toggle{padding:5px 8px;}
+  }
 
   /* ---------- hero / dropzone ---------- */
   header.hero{padding:64px 0 40px;}
@@ -266,13 +306,13 @@
         <defs>
           <linearGradient id="g" x1="0" x2="34" y1="0" y2="0">
             <stop offset="0" stop-color="#2B6E5E"/>
-            <stop offset=".5" stop-color="#B5892E"/>
+            <stop offset=".5" stop-color="#9A742A"/>
             <stop offset="1" stop-color="#B4432A"/>
           </linearGradient>
         </defs>
-        <rect x="9.5" y="4" width="1.4" height="12" fill="#14171A"/>
-        <rect x="16.3" y="2" width="1.4" height="16" fill="#14171A"/>
-        <rect x="23.1" y="4" width="1.4" height="12" fill="#14171A"/>
+        <rect x="9.5" y="4" width="1.4" height="12" fill="currentColor"/>
+        <rect x="16.3" y="2" width="1.4" height="16" fill="currentColor"/>
+        <rect x="23.1" y="4" width="1.4" height="12" fill="currentColor"/>
       </svg>
       <div class="brand-text">
         <b>FORGE</b>
@@ -283,6 +323,11 @@
       <a href="#trust">Methodology</a>
       <a href="#limits">Limits</a>
       <a href="#">Source</a>
+      <button id="theme-toggle" type="button" aria-pressed="false"
+              title="Switch between light and dark">
+        <span class="t-ico" aria-hidden="true"></span>
+        <span class="t-lbl">Dark</span>
+      </button>
     </div>
   </div>
 </nav>
@@ -374,19 +419,19 @@
         <p class="chart-title">Accuracy by generator family (measured, 13 families)</p>
         <div class="bars">
           <div class="bar-row"><span class="fam">BigGAN</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">1.00</span></div>
-          <div class="bar-row"><span class="fam">glide</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">.99</span></div>
-          <div class="bar-row"><span class="fam">SFHQ-T2I</span><div class="bar-track"><div class="bar-fill" style="width:98.7%"></div></div><span class="bar-val">.99</span></div>
-          <div class="bar-row"><span class="fam">VQDM</span><div class="bar-track"><div class="bar-fill" style="width:97.3%"></div></div><span class="bar-val">.97</span></div>
-          <div class="bar-row"><span class="fam">wukong</span><div class="bar-track"><div class="bar-fill" style="width:97.3%"></div></div><span class="bar-val">.97</span></div>
-          <div class="bar-row"><span class="fam">StyleGAN / 2</span><div class="bar-track"><div class="bar-fill" style="width:96.8%"></div></div><span class="bar-val">.97</span></div>
-          <div class="bar-row"><span class="fam">Stable Diff. v1.5</span><div class="bar-track"><div class="bar-fill" style="width:96.5%"></div></div><span class="bar-val">.97</span></div>
-          <div class="bar-row"><span class="fam">ADM</span><div class="bar-track"><div class="bar-fill" style="width:95.7%"></div></div><span class="bar-val">.96</span></div>
-          <div class="bar-row"><span class="fam">Real photos</span><div class="bar-track"><div class="bar-fill" style="width:94.6%"></div></div><span class="bar-val">.95</span></div>
-          <div class="bar-row"><span class="fam">Midjourney</span><div class="bar-track"><div class="bar-fill" style="width:93.3%"></div></div><span class="bar-val">.93</span></div>
-          <div class="bar-row"><span class="fam">AI artwork</span><div class="bar-track"><div class="bar-fill" style="width:86.9%"></div></div><span class="bar-val">.87</span></div>
-          <div class="bar-row"><span class="fam">StyleGAN3</span><div class="bar-track"><div class="bar-fill" style="width:51.5%"></div></div><span class="bar-val">.52</span></div>
+          <div class="bar-row"><span class="fam">glide</span><div class="bar-track"><div class="bar-fill" style="width:99.7%"></div></div><span class="bar-val">.997</span></div>
+          <div class="bar-row"><span class="fam">SFHQ-T2I</span><div class="bar-track"><div class="bar-fill" style="width:99.7%"></div></div><span class="bar-val">.997</span></div>
+          <div class="bar-row"><span class="fam">StyleGAN / 2</span><div class="bar-track"><div class="bar-fill" style="width:99.2%"></div></div><span class="bar-val">.992</span></div>
+          <div class="bar-row"><span class="fam">AI artwork</span><div class="bar-track"><div class="bar-fill" style="width:97.3%"></div></div><span class="bar-val">.973</span></div>
+          <div class="bar-row"><span class="fam">VQDM</span><div class="bar-track"><div class="bar-fill" style="width:96.0%"></div></div><span class="bar-val">.960</span></div>
+          <div class="bar-row"><span class="fam">wukong</span><div class="bar-track"><div class="bar-fill" style="width:96.0%"></div></div><span class="bar-val">.960</span></div>
+          <div class="bar-row"><span class="fam">Stable Diff. v1.5</span><div class="bar-track"><div class="bar-fill" style="width:96.0%"></div></div><span class="bar-val">.960</span></div>
+          <div class="bar-row"><span class="fam">ADM</span><div class="bar-track"><div class="bar-fill" style="width:95.2%"></div></div><span class="bar-val">.952</span></div>
+          <div class="bar-row"><span class="fam">Real photos</span><div class="bar-track"><div class="bar-fill" style="width:93.2%"></div></div><span class="bar-val">.932</span></div>
+          <div class="bar-row"><span class="fam">StyleGAN3</span><div class="bar-track"><div class="bar-fill" style="width:90.9%"></div></div><span class="bar-val">.909</span></div>
+          <div class="bar-row"><span class="fam">Midjourney</span><div class="bar-track"><div class="bar-fill" style="width:90.1%"></div></div><span class="bar-val">.901</span></div>
         </div>
-        <p class="heat-caption" style="margin-top:14px"><b>Overall 92.7%.</b> Every bar is a test slice the model never trained on. Reported per family because a single pooled number would hide StyleGAN3 sitting at a coin flip.</p>
+        <p class="heat-caption" style="margin-top:14px"><b>Overall 95.7%.</b> Every bar is a test slice the model never trained on. Reported per family because a pooled number hides the spread: the weakest family is 90.1%, not 95.7%. StyleGAN3 was a coin flip in the previous version and is now 90.9% — that gain came from training on more data, not from a better model.</p>
       </div>
     </div>
 
@@ -398,15 +443,15 @@
         <div>
           <p class="gen-head ok">Trained on — these it can judge</p>
           <table class="gen-table">
-            <tr><td><b>Midjourney</b><span>Midjourney, 2023-era</span></td><td class="n">93.3%</td></tr>
-            <tr><td><b>Stable Diffusion 1.5</b><span>Stability AI</span></td><td class="n">96.5%</td></tr>
-            <tr><td><b>GLIDE</b><span>OpenAI</span></td><td class="n">99.5%</td></tr>
-            <tr><td><b>Guided Diffusion (ADM)</b><span>OpenAI</span></td><td class="n">95.7%</td></tr>
-            <tr><td><b>StyleGAN, StyleGAN2</b><span>NVIDIA</span></td><td class="n">96.8%</td></tr>
-            <tr><td><b>StyleGAN3</b><span>NVIDIA</span></td><td class="n warn">51.5%</td></tr>
+            <tr><td><b>Midjourney</b><span>Midjourney, 2023-era</span></td><td class="n warn">90.1%</td></tr>
+            <tr><td><b>Stable Diffusion 1.5</b><span>Stability AI</span></td><td class="n">96.0%</td></tr>
+            <tr><td><b>GLIDE</b><span>OpenAI</span></td><td class="n">99.7%</td></tr>
+            <tr><td><b>Guided Diffusion (ADM)</b><span>OpenAI</span></td><td class="n">95.2%</td></tr>
+            <tr><td><b>StyleGAN, StyleGAN2</b><span>NVIDIA</span></td><td class="n">99.2%</td></tr>
+            <tr><td><b>StyleGAN3</b><span>NVIDIA</span></td><td class="n">90.9%</td></tr>
             <tr><td><b>BigGAN</b><span>Google DeepMind</span></td><td class="n">100%</td></tr>
-            <tr><td><b>VQ-Diffusion</b><span>Microsoft</span></td><td class="n">97.3%</td></tr>
-            <tr><td><b>Wukong</b><span>Huawei</span></td><td class="n">97.3%</td></tr>
+            <tr><td><b>VQ-Diffusion</b><span>Microsoft</span></td><td class="n">96.0%</td></tr>
+            <tr><td><b>Wukong</b><span>Huawei</span></td><td class="n">96.0%</td></tr>
           </table>
         </div>
 
@@ -467,6 +512,39 @@
 </footer>
 
 <script>
+  /* ---------- theme toggle ---------- */
+  (function(){
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    var lbl = btn.querySelector('.t-lbl');
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    // What the viewer is actually looking at right now: an explicit choice if
+    // one was made, otherwise whatever the operating system asks for.
+    function active(){
+      return root.getAttribute('data-theme') || (media.matches ? 'dark' : 'light');
+    }
+    function paint(){
+      var dark = active() === 'dark';
+      // The label names the CURRENT theme; aria-pressed carries the state for
+      // screen readers, so the button is not just a colour change.
+      lbl.textContent = dark ? 'Dark' : 'Light';
+      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      btn.setAttribute('aria-label', 'Theme: ' + (dark ? 'dark' : 'light') + '. Switch to ' + (dark ? 'light' : 'dark') + '.');
+    }
+    btn.addEventListener('click', function(){
+      var next = active() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try{ localStorage.setItem('forge-theme', next); }catch(e){}
+      paint();
+    });
+    // Follow the OS only while the viewer has not overridden it.
+    media.addEventListener('change', function(){
+      if(!root.getAttribute('data-theme')) paint();
+    });
+    paint();
+  })();
+
   const results = document.getElementById('results');
   const marker = document.getElementById('marker');
   const verdictWord = document.getElementById('verdictWord');
@@ -610,8 +688,8 @@
       const note = (p >= LOWER && p <= UPPER)
         ? 'This sits inside the uncertain band, calibrated on the model\'s own validation set. Treat it as "no confident read", not a guess toward either side.'
         : (p > UPPER
-            ? 'This model scores 92.7% across the 13 generator families it was trained on. On a family withheld from training entirely it scored 0%. High confidence here is not proof — especially for a generator newer than this model.'
-            : 'Real-photo accuracy in evaluation was 94.6% — so roughly 1 in 19 genuine photos still gets called AI. Take this as a signal, not a verdict.');
+            ? 'This model scores 95.7% across the 13 generator families it was trained on, but its weakest family is 90.1%. On a family withheld from training entirely it scored 0%. High confidence here is not proof — especially for a generator newer than this model.'
+            : 'Real-photo accuracy in evaluation was 93.2% — so roughly 1 in 15 genuine photos still gets called AI. Take this as a signal, not a verdict.');
       renderVerdict(p, note);
     } catch (err) {
       verdictWord.textContent = 'Error';
