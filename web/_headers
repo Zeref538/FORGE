@@ -1,17 +1,32 @@
-# Cloudflare Pages / Netlify caching rules.
+# NOTE: GitHub Pages, which is where this site is deployed from
+# (.github/workflows/deploy-pages.yml), does NOT read this file. It is a
+# Cloudflare Pages / Netlify format. Measured on the live site:
 #
-# The model is 15MB and only changes when it is retrained, so let browsers
-# keep it for a year. Without this every page load re-downloads it.
-# "immutable" tells the browser not to even ask whether it changed.
+#   $ curl -sI https://zeref538.github.io/FORGE/model/forge_model.onnx
+#   Cache-Control: max-age=600
+#   ETag: "6a95bac3-f486e5"
 #
-# If the model is ever retrained, rename the file (forge_model_v2.onnx) so
-# visitors holding a cached copy pick up the new one. Re-uploading under the
-# same name would leave them on the old model for up to a year.
+# max-age=600 is GitHub Pages' own default. Nothing below is in effect today.
+# The file is kept because it is the correct configuration if this ever moves
+# to a host that honours it, and because the reasoning is worth keeping.
+#
+# READ THIS BEFORE ENABLING IT ANYWHERE. The immutable rule below is a trap
+# with a same-named file: the model has already been overwritten in place once
+# (the attempt-7 weights replaced the originals under forge_model.onnx). On
+# GitHub Pages that was harmless, because max-age=600 plus a changed ETag gets
+# everyone onto the new weights within ten minutes. Under the rule below the
+# same overwrite would leave returning visitors on the OLD model for up to a
+# year, while calibration.json refreshed hourly - so they would run old
+# weights with a new temperature, which is worse than either alone.
+#
+# So: if this file is ever switched on, retraining must ship under a NEW
+# filename (forge_model_v2.onnx) and index.html must point at it.
+
 /model/forge_model.onnx
   Cache-Control: public, max-age=31536000, immutable
 
-# Calibration is tiny and paired with the model - keep it short so a fix
-# here lands quickly.
+# Calibration is tiny and paired with the model. Kept short so a fix lands
+# quickly - but see the warning above about the pair drifting apart.
 /model/calibration.json
   Cache-Control: public, max-age=3600
 
