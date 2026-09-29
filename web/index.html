@@ -41,7 +41,13 @@
     --serif: 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
     --sans: -apple-system, 'Segoe UI', system-ui, sans-serif;
     --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    /* Without this the browser assumes a light page and draws its default
+       focus ring near-black, which is invisible on the dark background.
+       Also fixes scrollbars and the file picker rendering light in dark. */
+    color-scheme: light dark;
   }
+  :root[data-theme="light"]{color-scheme: light;}
+  :root[data-theme="dark"]{color-scheme: dark;}
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
       --paper:#191B17; --paper-2:#22241F; --panel:#20221D;
