@@ -573,7 +573,7 @@
   const demos = {
     real: {
       word: 'Likely Camera', cls: 'real', p: '0.09', pos: '9%',
-      note: 'Low p(generated), no compression or resizing anomalies detected relative to typical camera output.'
+      note: 'Low p(generated). The model returns one number and nothing else — it does not inspect compression, metadata or resizing history, so a low score is the whole of its reasoning.'
     },
     fake: {
       word: 'Likely Generated', cls: 'fake', p: '0.82', pos: '82%',
