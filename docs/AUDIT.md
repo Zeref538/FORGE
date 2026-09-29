@@ -68,7 +68,8 @@ face**, captioned "Likely Generated, p = 0.85". If it came from one of the
 synthetic families (SFHQ-T2I, deepfake-face-images, StyleGAN3) it is not a
 real person and there is nothing to consent to. If it came from a `real`
 folder it is a photograph of an identifiable person in a public repo.
-**NEEDS JOHN** - only you know which file you dropped in. See L1.
+**Resolved: it is a generated face**, `real-vs-fake-faces-stylegan3-Fake
+faces__0.jpg`, identified by pixel matching rather than by asking. See L1.
 
 ### 3. Model and runtime headers
 
@@ -181,13 +182,31 @@ protection, and GitHub Pages offers no way to add them. See S3.
   produces. **FIX LATER** - they get regenerated in the screenshot pass
   anyway.
 
-### NEEDS JOHN (1)
+### RESOLVED, was NEEDS JOHN (1)
 
-- **L1.** `docs/screenshots/forge-02-verdict.png` shows an identifiable face.
-  Tell me which dataset the image came from. If it is any of the synthetic
-  families, nothing needs doing and I will note the source in the repo. If it
-  came from a `real` folder, the screenshot should be retaken with a synthetic
-  face and the old one removed from git history, not merely deleted.
+- **L1. Not a problem.** The face in `docs/screenshots/forge-02-verdict.png`
+  is `real-vs-fake-faces-stylegan3-Fake faces__0.jpg`, a **StyleGAN3-generated
+  face**. It is not a photograph of anyone, so there is no consent to obtain
+  and nothing to remove.
+
+  How it was identified, since guessing would have been worthless. The page
+  draws the 224x224 model input into a canvas measured from the DOM at
+  332 x 248.5 CSS pixels with `object-fit: cover`, so a candidate file has to
+  be put through the same squash and crop before it can be compared. Each of
+  the 35,995 dataset images was reduced to a difference hash, and the
+  screenshot was compared against that table over a range of alignments.
+
+  A positive control decided whether the answer could be trusted: the same
+  search was run first on a screenshot whose source file was known, produced
+  by replaying the old page and the old model out of git history so the
+  layout matched. It returned the correct file at distance 7 of 256 bits. The
+  unknown screenshot then matched at **distance 6**, with the next best at
+  76. A gap that size is not a coincidence.
+
+  A first attempt scored 47 and looked like "no match in the dataset". That
+  was wrong, and it was wrong because the crop rectangle and the cover band
+  were both guessed rather than measured. Without the control it would have
+  been published as a negative result.
 
 ### NEEDED - PASS (6)
 
@@ -438,18 +457,30 @@ Run 2026-09-29 against `web/case-study.html`.
 - **85. A way to try it.** A live demo on the same site, linked from the hero
   and the footer, plus a copy-paste command to serve it locally.
 
-## NEEDED - FAIL (2)
+## NEEDED - FAIL (0), both fixed after L1 resolved
 
-- **76. No side-by-side output example near the top.** For a detector the
-  equivalent is a real photograph and a generated image shown together with
-  the verdict on each, and the page does not have one. **FIX LATER, and it is
-  blocked on L1**: every candidate image is a dataset face, and whether those
-  can be published is the open question in this same audit. Not invented in
-  the meantime.
-- **82. Limitations are thorough but carry no failing examples.** Section 09
-  names five real failure modes with numbers, and the confident-wrong chart
-  quantifies the worst. What is missing is a picture of an image it gets
-  wrong. **FIX LATER**, blocked on L1 for the same reason.
+- **76. Side-by-side output example near the top.** Was blocked on L1,
+  because every candidate image was a dataset face. L1 resolved as generated,
+  so synthetic faces can be published, and section 01 now carries one: six
+  StyleGAN3 faces with the probability the outgoing model gave and the
+  probability the current one gives. Drawn by `docs/make_examples.py`, which
+  reads the old model straight out of git history
+  (`git show a60f0e0^:web/model/forge_model.onnx`) so it does not depend on a
+  stray file. It also reproduces the published recall figures independently:
+  0.515 for the old model and 0.909 for the new, matching the numbers already
+  on the page.
+- **82. Limitations now carry failing examples.** The same figure includes two
+  faces the current model still gets wrong, outlined, at 0.10 and 0.37.
+
+  One thing that needed checking before publishing it. Examples are taken in
+  index order rather than chosen, and the first two failures happened to be
+  the two darkest-skinned faces. A reader would read a pattern into that, so
+  it was measured instead of left hanging: recall on StyleGAN3 by
+  central-face-luminance quartile is 0.894, 0.871, 0.936, 0.936, with the
+  second quartile the worst, and mean luminance 140.6 for caught against
+  137.8 for missed. No trend. The pairing is a coincidence of ordering. The
+  check and its weakness, luminance being a poor stand-in for skin tone, are
+  both stated in the limits section rather than kept in a commit message.
 
 ## Fixed during this pass
 

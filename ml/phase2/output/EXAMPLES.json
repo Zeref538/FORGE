@@ -1,0 +1,75 @@
+{
+  "recall_by_face_luminance_quartile": [
+    {
+      "quartile": 1,
+      "lum_lo": 59.55773809523809,
+      "lum_hi": 124.72505952380952,
+      "n": 94,
+      "recall": 0.8936170212765957
+    },
+    {
+      "quartile": 2,
+      "lum_lo": 124.72505952380952,
+      "lum_hi": 141.64654761904762,
+      "n": 93,
+      "recall": 0.8709677419354839
+    },
+    {
+      "quartile": 3,
+      "lum_lo": 141.64654761904762,
+      "lum_hi": 157.36166666666668,
+      "n": 94,
+      "recall": 0.9361702127659575
+    },
+    {
+      "quartile": 4,
+      "lum_lo": 157.36166666666668,
+      "lum_hi": 229.06297619047618,
+      "n": 94,
+      "recall": 0.9361702127659575
+    }
+  ],
+  "mean_luminance_caught": 140.61798387096775,
+  "mean_luminance_missed": 137.81730042016804,
+  "stylegan3_test_n": 375,
+  "recall_old": 0.5146666666666667,
+  "recall_new": 0.9093333333333333,
+  "picks": [
+    {
+      "file": "real-vs-fake-faces-stylegan3-Fake faces__100.jpg",
+      "kind": "fixed",
+      "p_old": 0.3429409861564636,
+      "p_new": 0.7085327506065369
+    },
+    {
+      "file": "real-vs-fake-faces-stylegan3-Fake faces__1001.jpg",
+      "kind": "fixed",
+      "p_old": 0.2828079164028168,
+      "p_new": 0.8220683336257935
+    },
+    {
+      "file": "real-vs-fake-faces-stylegan3-Fake faces__1048.jpg",
+      "kind": "fixed",
+      "p_old": 0.2723587453365326,
+      "p_new": 0.5490321516990662
+    },
+    {
+      "file": "real-vs-fake-faces-stylegan3-Fake faces__1054.jpg",
+      "kind": "fixed",
+      "p_old": 0.11262194812297821,
+      "p_new": 0.6170445084571838
+    },
+    {
+      "file": "real-vs-fake-faces-stylegan3-Fake faces__1007.jpg",
+      "kind": "still wrong",
+      "p_old": 0.03164314478635788,
+      "p_new": 0.09803587943315506
+    },
+    {
+      "file": "real-vs-fake-faces-stylegan3-Fake faces__1067.jpg",
+      "kind": "still wrong",
+      "p_old": 0.04839041829109192,
+      "p_new": 0.3664069175720215
+    }
+  ]
+}

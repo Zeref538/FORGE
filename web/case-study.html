@@ -708,6 +708,24 @@
     <figcaption>Accuracy for each of the 13 generator families, sorted worst to best. The dashed line marks the single pooled number.</figcaption>
   </figure>
 
+  <p data-mode="plain">
+    Here is what changed, on the same images. These are faces from StyleGAN3,
+    the generator this detector has always found hardest. Every one of them is
+    generated, so none of these is a photograph of a person.
+  </p>
+  <p data-mode="expert">
+    Same StyleGAN3 test images scored by the outgoing and the current model,
+    each with its own fitted temperature. Examples are taken in index order,
+    not chosen, so the failures shown are simply the first two.
+  </p>
+
+  <figure>
+    <a href="img/fig-examples.png" class="fig-open"><img src="img/fig-examples.png" alt="Six generated faces with the probability each model assigned. The previous model scored all six below 0.5, the current model scores four above it and still misses two." loading="lazy"></a>
+    <figcaption>The same generated faces, judged by the model that used to
+    ship and the one that ships now. Above 0.50 is a correct call. The last
+    two are ones the current model still gets wrong.</figcaption>
+  </figure>
+
   <div class="note">
     <p class="kicker caps">Read this one carefully</p>
     <p>Real photographs sit at 93.2%, which means about 1 in 15 genuine photos
@@ -1158,6 +1176,9 @@
 
     <li data-mode="plain"><b>Heavy recompression hurts it.</b> A screenshot of a screenshot, or something re-saved by several apps, is harder than the original file.</li>
     <li data-mode="expert"><b>JPEG recompression degrades accuracy</b> monotonically with quality loss; the published curve was measured on the previous model and is pending re-measurement.</li>
+
+    <li data-mode="plain"><b>Whether it is fair across faces is barely tested.</b> The failures were checked against how bright the face is, as a rough stand-in for skin tone, and no pattern showed up: the darkest quarter of faces is caught 89.4% of the time against 93.6% for the brightest, and the second quarter is the worst at 87.1%. That is a weak check on a weak proxy, and it is not the same as testing this properly.</li>
+    <li data-mode="expert"><b>No demographic evaluation.</b> Recall on StyleGAN3 by central-face-luminance quartile: 0.894, 0.871, 0.936, 0.936 (n around 94 each), with mean luminance 140.6 for caught against 137.8 for missed. No monotonic trend, but luminance is a poor proxy for skin tone and the dataset carries no demographic labels, so this rules out only the crudest effect.</li>
 
     <li data-mode="plain"><b>It is not evidence.</b> It is one number from one model. It should change how closely you look at something, not settle anything.</li>
     <li data-mode="expert"><b>Not admissible as provenance.</b> No C2PA verification, no saliency map, single-model single-score output.</li>
