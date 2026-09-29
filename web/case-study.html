@@ -764,6 +764,15 @@
     <figcaption>Accuracy on StyleGAN3, a generator held out of training, for each of six attempted fixes. All sit far below the 0.5 coin-flip line.</figcaption>
   </figure>
 
+  <div class="note">
+    <p class="kicker caps">What these six bars are not</p>
+    <p>Each bar is a <b>single training run</b>, not an average, and the six
+    were not run at equal budget: they differ in corpus size and epochs
+    because each was a separate attempt rather than a controlled sweep. So
+    read the shape of the chart rather than the gaps between bars. Section 04
+    is what happens when one run of exactly this kind is trusted as a result.</p>
+  </div>
+
   <div class="note warn">
     <p class="kicker caps">Why this is not a bug</p>
     <p>Every one of these detectors learns what a particular generator leaves

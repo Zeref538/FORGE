@@ -6,7 +6,9 @@ uploaded, there is no server, and hosting costs nothing.
 
 ### ▶ [Try it live](https://zeref538.github.io/FORGE/) · [Read the case study](https://zeref538.github.io/FORGE/case-study.html)
 
-![FORGE making a prediction](docs/screenshots/forge-02-verdict.png)
+![Accuracy for each of the 13 generator families, sorted worst to best, with the pooled number marked](web/img/fig-families.png)
+
+*Rebuild this chart with `python docs/make_figures.py`. It is drawn from the result files in `ml/`, not typed in.*
 
 The point of this project is not the accuracy number. It is the evaluation:
 what happens when the detector meets a generator it was never trained on,
