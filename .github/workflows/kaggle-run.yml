@@ -52,7 +52,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install Kaggle CLI
-        run: pip install --quiet kaggle
+        run: pip install --quiet kaggle six  # kaggle 2.2.5 imports six without depending on it
 
       - name: Resolve which kernel to run
         id: pick
