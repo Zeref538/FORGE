@@ -55,6 +55,12 @@ jobs:
         with:
           path: web
 
+      # The Deploy step can miss a package uploaded moments earlier and fail with
+      # "No artifacts named github-pages" (github.com/actions/deploy-pages/issues/451).
+      # Remove this once that issue is fixed.
+      - name: Wait for GitHub to list the package
+        run: sleep 60
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
