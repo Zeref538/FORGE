@@ -705,7 +705,7 @@
         ? 'This sits inside the uncertain band, calibrated on the model\'s own validation set. Treat it as "no confident read", not a guess toward either side.'
         : (p > UPPER
             ? 'This model scores 95.7% across the 13 generator families it was trained on, but its weakest family is 90.1%. On a family withheld from training entirely it scored 0%. High confidence here is not proof — especially for a generator newer than this model.'
-            : 'Real-photo accuracy in evaluation was 93.2% — so roughly 1 in 15 genuine photos still gets called AI. Take this as a signal, not a verdict.');
+            : 'Real-photo accuracy in evaluation was 93.2%, so up to 1 in 15 genuine photos can still get called AI. Take this as a signal, not a verdict.');
       renderVerdict(p, note);
     } catch (err) {
       verdictWord.textContent = 'Error';

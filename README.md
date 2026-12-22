@@ -73,9 +73,11 @@ into one flattering number**.
 Two of those deserve to be read carefully.
 
 **Real photographs, 93.2%** means roughly **1 in 15 genuine photos is
-wrongly called AI-generated.** That is the wrong direction for the error to
-run - falsely accusing a real photo is worse than missing a fake, and this
-got *worse* in the current version, not better (it was 94.6%).
+wrongly called AI-generated** at the plain 50% cut-off. That is the wrong
+direction for the error to run - falsely accusing a real photo is worse than
+missing a fake, and this got *worse* in the current version, not better (it was
+94.6%). The site says "Likely Generated" only above 70% and "Uncertain" from 30%
+to 70%, so 1 in 15 is the ceiling there. The rate at 70% is not measured yet.
 
 **Midjourney, 90.1%** is now the weakest family, having been 93.3%. It is the
 generator a casual user is most likely to bring.

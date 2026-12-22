@@ -729,8 +729,9 @@
   <div class="note">
     <p class="kicker caps">Read this one carefully</p>
     <p>Real photographs sit at 93.2%, which means about 1 in 15 genuine photos
-    gets called AI. For a tool like this that is the expensive mistake, worse
-    than missing a fake, and it is the number to judge it on.</p>
+    lands on the AI side of 50%. The site only says "Likely Generated" above
+    70%, so up to 1 in 15 gets called AI there. For a tool like this that is the
+    expensive mistake, worse than missing a fake, and it is the number to judge it on.</p>
   </div>
 
     </div>
@@ -1168,8 +1169,8 @@
     <li data-mode="plain"><b>A generator it has not seen.</b> This is the main one. It scored 0.000 on a held-out family and it fails confidently, so a high score on a new generator means very little.</li>
     <li data-mode="expert"><b>Unseen generator families.</b> 0.000 held-out accuracy with 58.2% confident misclassification. No calibration or novelty signal recovers it.</li>
 
-    <li data-mode="plain"><b>Real photos get accused.</b> About 1 in 15. If you only test it on AI images you will never notice this, and it is the mistake that actually costs someone something.</li>
-    <li data-mode="expert"><b>False accusation rate 6.8%</b> at the shipped threshold, measured on the real-photograph test slice.</li>
+    <li data-mode="plain"><b>Real photos get accused.</b> Up to 1 in 15. If you only test it on AI images you will never notice this, and it is the mistake that actually costs someone something.</li>
+    <li data-mode="expert"><b>False accusation rate 6.8%</b> at the 0.5 threshold, measured on the real-photograph test slice.</li>
 
     <li data-mode="plain"><b>The dataset flatters it.</b> File size and format alone get 0.861, so some of the headline accuracy is the detector recognising where files came from, not what is in them.</li>
     <li data-mode="expert"><b>Provenance confound.</b> Metadata-only baseline 0.861. Absolute accuracy figures are inflated by an unmeasured amount; the differences between runs on the same split remain valid.</li>
