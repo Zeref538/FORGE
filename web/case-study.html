@@ -5,7 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FORGE: What A Detector Does On A Generator It Has Never Seen</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c12'/%3E%3Crect width='63' height='63' x='0.5' y='0.5' rx='13.5' fill='none' stroke='%238b5cf6' stroke-opacity='0.45'/%3E%3Ctext x='30' y='45' font-family='ui-monospace, Consolas, monospace' font-size='38' font-weight='700' text-anchor='middle' fill='%23e6edf3'%3Ez%3C/text%3E%3Ccircle cx='47' cy='42' r='4.5' fill='%238b5cf6'/%3E%3C/svg%3E">
-<meta name="description" content="Case study: an in-browser AI-image detector that scores 95.7% on the generators it trained on and 0.000 on one it did not, and what seven attempts to fix that actually found.">
+<meta name="description" content="Case study: an in-browser AI-image detector that scores 95.7% on the generators it trained on and 0.000 on one it did not, plus seven attempts to fix it.">
+<link rel="canonical" href="https://zeref538.github.io/FORGE/case-study.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zeref538.github.io/FORGE/case-study.html">
+<meta property="og:title" content="FORGE: What A Detector Does On A Generator It Has Never Seen">
+<meta property="og:description" content="Case study: an in-browser AI-image detector that scores 95.7% on the generators it trained on and 0.000 on one it did not, plus seven attempts to fix it.">
+<meta property="og:image" content="https://johnandrei.vercel.app/projects/forge-1.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="814">
+<meta property="og:image:alt" content="FORGE start screen asking for an image">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"FORGE: What A Detector Does On A Generator It Has Never Seen","description":"Case study: an in-browser AI-image detector that scores 95.7% on the generators it trained on and 0.000 on one it did not, plus seven attempts to fix it.","url":"https://zeref538.github.io/FORGE/case-study.html","image":"https://johnandrei.vercel.app/projects/forge-1.jpg","inLanguage":"en","author":{"@type":"Person","name":"John Andrei Martinez","url":"https://johnandrei.vercel.app/"}}</script>
 <style>
   /* Self-hosted (SIL OFL, fonts/OFL.txt): no request to Google Fonts. */
   @font-face { font-family: "Schibsted Grotesk"; font-weight: 400; font-display: swap;
@@ -705,7 +716,7 @@
     project so the numbers can be compared to each other.
   </p>
   <figure>
-    <a href="img/fig-families.png" class="fig-open"><img src="img/fig-families.png" alt="Accuracy for each of the 13 generator families, sorted worst to best. The dashed line marks the single pooled number." loading="lazy"></a>
+    <a href="img/fig-families.png" class="fig-open"><img src="img/fig-families.png" width="1487" height="878" alt="Accuracy for each of the 13 generator families, sorted worst to best. The dashed line marks the single pooled number." loading="lazy"></a>
     <figcaption>Accuracy for each of the 13 generator families, sorted worst to best. The dashed line marks the single pooled number.</figcaption>
   </figure>
 
@@ -721,7 +732,7 @@
   </p>
 
   <figure>
-    <a href="img/fig-examples.png" class="fig-open"><img src="img/fig-examples.png" alt="Six generated faces with the probability each model assigned. The previous model scored all six below 0.5, the current model scores four above it and still misses two." loading="lazy"></a>
+    <a href="img/fig-examples.png" class="fig-open"><img src="img/fig-examples.png" width="2293" height="704" alt="Six generated faces with the probability each model assigned. The previous model scored all six below 0.5, the current model scores four above it and still misses two." loading="lazy"></a>
     <figcaption>The same generated faces, judged by the model that used to
     ship and the one that ships now. Above 0.50 is a correct call. The last
     two are ones the current model still gets wrong.</figcaption>
@@ -780,7 +791,7 @@
     resolution, and adding a related GAN family to the training mix.
   </p>
   <figure>
-    <a href="img/fig-unseen.png" class="fig-open"><img src="img/fig-unseen.png" alt="Accuracy on StyleGAN3, a generator held out of training, for each of six attempted fixes. All sit far below the 0.5 coin-flip line." loading="lazy"></a>
+    <a href="img/fig-unseen.png" class="fig-open"><img src="img/fig-unseen.png" width="1237" height="746" alt="Accuracy on StyleGAN3, a generator held out of training, for each of six attempted fixes. All sit far below the 0.5 coin-flip line." loading="lazy"></a>
     <figcaption>Accuracy on StyleGAN3, a generator held out of training, for each of six attempted fixes. All sit far below the 0.5 coin-flip line.</figcaption>
   </figure>
 
@@ -827,7 +838,7 @@
     this is not an artefact of an uncalibrated sigmoid.
   </p>
   <figure>
-    <a href="img/fig-confident.png" class="fig-open"><img src="img/fig-confident.png" alt="For an unseen generator and for real photographs, the share of images called right, called uncertain, and called wrong with confidence." loading="lazy"></a>
+    <a href="img/fig-confident.png" class="fig-open"><img src="img/fig-confident.png" width="1603" height="610" alt="For an unseen generator and for real photographs, the share of images called right, called uncertain, and called wrong with confidence." loading="lazy"></a>
     <figcaption>For an unseen generator and for real photographs, the share of images called right, called uncertain, and called wrong with confidence.</figcaption>
   </figure>
 
@@ -1127,7 +1138,7 @@
     operating point is not selected on the data it is scored against.
   </p>
   <figure>
-    <a href="img/fig-threshold.png" class="fig-open"><img src="img/fig-threshold.png" alt="As the decision threshold rises, the share of real photos wrongly called AI falls and the share of fakes caught falls with it." loading="lazy"></a>
+    <a href="img/fig-threshold.png" class="fig-open"><img src="img/fig-threshold.png" width="1295" height="769" alt="As the decision threshold rises, the share of real photos wrongly called AI falls and the share of fakes caught falls with it." loading="lazy"></a>
     <figcaption>As the decision threshold rises, the share of real photos wrongly called AI falls and the share of fakes caught falls with it.</figcaption>
   </figure>
 
