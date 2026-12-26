@@ -33,11 +33,11 @@
 <!-- integrity: a sha384 of the exact file. The browser refuses to run it if
      the CDN ever serves anything else. This page promises your image stays on
      your device, and that promise is kept by this script, so it is worth
-     pinning. Covers the entry script only: it loads .mjs and .wasm from the
-     same CDN afterwards, which SRI cannot reach. Vendoring the runtime into
-     web/ is the complete fix. -->
-<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.0/dist/ort.min.js"
-        integrity="sha384-8qLWF+KIuuge6W7BbMGF2/Czq28A753/7153UfFMQ6YD9JsC1yluVOcKyB83loGb"
+     pinning. TensorFlow.js ships its backends inside this one file, so unlike
+     the ONNX runtime it used to load, the hash below covers everything that
+     runs. -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"
+        integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre"
         crossorigin="anonymous"></script>
 <style>
   :root{
@@ -534,7 +534,7 @@
 
 <footer>
   <div class="wrap">
-    <p>FORGE — portfolio project. Inference runs entirely client-side via ONNX Runtime Web — nothing is uploaded.</p>
+    <p>FORGE — portfolio project. Inference runs entirely client-side via TensorFlow.js — nothing is uploaded.</p>
     <p>EfficientNet-B0, 16MB, trained on 13 generator families. Runs in your browser. Saliency heatmap not yet wired up.</p>
     <p><a href="case-study.html">Read the case study</a> for how it was evaluated, including what it does on a generator it never trained on.</p>
   </div>
@@ -632,7 +632,7 @@
   });
 
   // --- real inference ---
-  const MODEL_URL = 'model/forge_model.onnx';
+  const MODEL_URL = 'model/tfjs/model.json';
   const CALIBRATION_URL = 'model/calibration.json';
   const IMG_SIZE = 224;
   const MEAN = [0.485, 0.456, 0.406];
@@ -646,7 +646,7 @@
       modelStatus.textContent = 'Loading model…';
       sessionPromise = (async () => {
         const [session, calib] = await Promise.all([
-          ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] }),
+          tf.loadGraphModel(MODEL_URL),
           fetch(CALIBRATION_URL).then(r => r.json()).catch(() => ({}))
         ]);
         if (calib.temperature) TEMPERATURE = calib.temperature;
@@ -667,15 +667,16 @@
     const ctx = canvas.getContext('2d');
     ctx.drawImage(img, 0, 0, IMG_SIZE, IMG_SIZE);
     const { data } = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE);
-    const chw = new Float32Array(3 * IMG_SIZE * IMG_SIZE);
+    // TensorFlow puts the colour channels last (NHWC): r,g,b per pixel in a
+    // row, where the ONNX build kept all reds, then all greens, then all blues.
     const plane = IMG_SIZE * IMG_SIZE;
+    const hwc = new Float32Array(3 * plane);
     for (let i = 0; i < plane; i++) {
-      const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255;
-      chw[i] = (r - MEAN[0]) / STD[0];
-      chw[plane + i] = (g - MEAN[1]) / STD[1];
-      chw[2 * plane + i] = (b - MEAN[2]) / STD[2];
+      hwc[i * 3]     = (data[i * 4]     / 255 - MEAN[0]) / STD[0];
+      hwc[i * 3 + 1] = (data[i * 4 + 1] / 255 - MEAN[1]) / STD[1];
+      hwc[i * 3 + 2] = (data[i * 4 + 2] / 255 - MEAN[2]) / STD[2];
     }
-    return { tensor: new ort.Tensor('float32', chw, [1, 3, IMG_SIZE, IMG_SIZE]), canvas };
+    return { tensor: tf.tensor4d(hwc, [1, IMG_SIZE, IMG_SIZE, 3]), canvas };
   }
 
   function sigmoid(x){ return 1 / (1 + Math.exp(-x)); }
@@ -699,8 +700,11 @@
       });
 
       const { tensor, canvas } = preprocess(img);
-      const outputs = await session.run({ image: tensor });
-      const logit = outputs.logit.data[0];
+      const out = session.predict(tensor);
+      const logit = (await out.data())[0];
+      // TensorFlow.js holds tensors outside the garbage collector, so both the
+      // input and the output have to be freed by hand or the page leaks memory.
+      tf.dispose([tensor, out]);
       const p = sigmoid(logit / TEMPERATURE);
 
       heatFrame.innerHTML = '';

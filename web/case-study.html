@@ -636,7 +636,7 @@
     fix that actually found.
   </p>
   <p class="lede side-lede" data-mode="expert">
-    EfficientNet-B0 binary classifier, ONNX Runtime Web, client-side
+    EfficientNet-B0 binary classifier, TensorFlow.js, client-side
     inference. 95.7% pooled over 13 trained families and 0.000 on a withheld
     family, with 58.2% of those misclassified confidently. Seven documented
     interventions, one published result retracted for failing to reproduce,
@@ -1219,7 +1219,7 @@
     them.
   </p>
   <p data-mode="expert">
-    Client-side ONNX Runtime Web inference. Figures are regenerated from
+    Client-side TensorFlow.js inference. Figures are regenerated from
     committed JSON and report files, so a stale chart is a build failure
     rather than an oversight.
   </p>
@@ -1234,7 +1234,7 @@ python -m http.server -d web 8000  # then open localhost:8000</code></pre>
   <div class="tw"><table>
     <thead><tr><th>Item</th><th>Detail</th></tr></thead>
     <tbody>
-      <tr><td>Model</td><td>EfficientNet-B0, 4.05M parameters, 16.0 MB ONNX</td></tr>
+      <tr><td>Model</td><td>EfficientNet-B0, 4.05M parameters, 15.7 MB TensorFlow.js graph model (converted from the 16.0 MB ONNX export; the two agree to 1.6e-6 in probability)</td></tr>
       <tr><td>Training hardware</td><td>Free Kaggle Tesla T4</td></tr>
       <tr><td>Measured cost</td><td>255 seconds per epoch, 1.06 GPU-hours for 3 seeds of 5 epochs</td></tr>
       <tr><td>Money spent</td><td>&#8369;0</td></tr>
@@ -1285,7 +1285,7 @@ python -m http.server -d web 8000  # then open localhost:8000</code></pre>
     </nav>
   </div>
   <div class="foot-strip caps">
-    <span>FORGE case study</span><span>EfficientNet-B0 &middot; ONNX Runtime Web &middot; free Kaggle T4</span><span>Runs client side</span>
+    <span>FORGE case study</span><span>EfficientNet-B0 &middot; TensorFlow.js &middot; free Kaggle T4</span><span>Runs client side</span>
   </div>
   <div class="wrap foot-base small">
     Figures drawn by <code>docs/make_figures.py</code> from the result files in

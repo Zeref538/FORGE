@@ -174,8 +174,11 @@ instead of a flattering pooled accuracy score.
 
 ## Shape of the build
 
-- EfficientNet-B0, ONNX-exported at 16 MB, runs entirely in the browser via
-  ONNX Runtime Web — nothing uploaded, verified end-to-end in a live test.
+- EfficientNet-B0, trained in PyTorch, exported to ONNX, converted to a
+  TensorFlow SavedModel and then to a TensorFlow.js graph model (15.7 MB) that
+  runs entirely in the browser — nothing uploaded, verified end-to-end in a
+  live test. The converted copy was checked against the ONNX original on the
+  same images: the probabilities differ by at most 1.6e-6.
   Chosen over MobileNetV3-Small (6 MB, 90.1%) and ResNet-50 (94 MB, 90.2%)
   in a three-way comparison on identical data; ResNet-50 cost 6x the
   download for no accuracy gain and was rejected.
